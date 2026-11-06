@@ -1,0 +1,20 @@
+# GameStudio: chỉ đưa quy trình (agents, skills, rules, script) lên repo.
+# Dữ liệu từng game (XAPK, video, asset rip, project Unity) KHÔNG commit.
+
+# Đầu ra pipeline cho từng game
+/workspace_output/
+
+# Dữ liệu game mẫu (XAPK, video, project Unity)
+/FloatyCats/
+
+# Tài liệu và skill cũ, chưa rà soát
+/_archive/
+
+# Cấu hình cục bộ của công cụ
+.claude/settings.local.json
+.claude/worktrees/
+
+# Hệ điều hành / editor
+Thumbs.db
+.DS_Store
+*.log
