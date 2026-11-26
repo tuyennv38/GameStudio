@@ -1,0 +1,85 @@
+# Hướng dẫn chuyển sang Unity (6000.3.26f1, URP)
+
+Nguyên tắc tổ chức: **luật chơi tách khỏi render**. `src/gameplay/` không import three.js và chạy được bằng Node
+(`npm run test:sim`). Tầng `view/` và `ui/` chỉ lắng nghe sự kiện từ `GameController` qua `EventBus`.
+Khi port, giữ nguyên ranh giới này.
+
+## 1. Quy ước chung
+
+| three.js (hiện tại) | Unity |
+|---|---|
+| Không gian gameplay: x phải, y lên, **z tiến** (`core/Coords.js` lật z khi vẽ) | Trùng hệ trục Unity, **không cần chuyển đổi** |
+| 1 đơn vị = 1 mét | 1 Unity unit |
+| `bus.on/emit` (`EventBus`) | C# `event Action<T>` hoặc `UnityEvent` |
+| `tick(dt)` mỗi frame, dt kẹp 0.05 | `Update()` với `Time.deltaTime` (kẹp 0.05) |
+| Màu/vật liệu `MeshBasicMaterial` (unlit) | Shader `Universal Render Pipeline/Unlit` (hoặc `Sprites/Default`) |
+| `Sprite` luôn quay mặt camera | `SpriteRenderer` + script `Billboard` (LookAt camera) |
+| Camera FOV dọc 60 cố định | `Camera.fieldOfView = 60`, `Camera.orthographic = false` |
+
+## 2. Bảng ánh xạ file → Unity
+
+| three.js | Unity | Ghi chú |
+|---|---|---|
+| `config/GameConfig.js` | `GameConfig : ScriptableObject` (`Assets/FoodRun/Data/`) | Mọi số liệu giữ nguyên tên trường |
+| `public/assets/FoodRun/Data/level_m01.json` | `LevelData : ScriptableObject` hoặc `TextAsset` + `JsonUtility` | Cấu trúc JSON ánh xạ 1-1 sang class `[Serializable]` |
+| `core/Input.js` `PointerInput` | `IGameInput` + `PointerInput` (Input System: `Pointer.current`) | `normX` ∈ [0,1], `consumeTouchStart()` |
+| `core/Input.js` `AutopilotInput` | `AutopilotInput` trong Editor/PlayMode test | Chỉ đọc state công khai |
+| `gameplay/Crowd.js` | `CrowdModel` (C# thuần) | Công thức vân hoa (phyllotaxis) giữ nguyên |
+| `gameplay/LevelModel.js` | `LevelRuntime` (C# thuần) | `heightAt(z)` cho cầu thang |
+| `gameplay/GameController.js` | `GameController : MonoBehaviour` | State machine: Idle→Running↔Fighting→Finished→Win/Lose; sự kiện liệt kê ở mục 4 |
+| `view/CrowdView.js` | `CrowdView : MonoBehaviour` + pool `SpriteRenderer` | Fade spawn 0.28 s, squash 0.6 s (FX-10) |
+| `view/BossView.js` | `BossView` + Animator/tween squash | Trạng thái mặt: smile/angry/panic/dead |
+| `view/WorldView.js` | Prefab `World` (Quad/Cube + Unlit) + prefab `GateRow`, `Saw` | Đường, cổng, gai, vạch đích, cầu thang đều tạo bằng primitive/texture sinh (GAP trong BUILD_SPEC) |
+| `view/FxSystem.js` | `ParticleSystem` (bụi qua cổng, 40 mảnh vỡ boss) | Mảnh vỡ: Texture Sheet 2 sprite, burst 40, gravity |
+| `view/BitmapFont.js`, `view/Labels.js` | `BitmapText` (ghép SpriteRenderer con) hoặc bake sang TMP SDF font | Quy tắc ghép chữ ở mục 5 |
+| `view/Stage.js` | `CameraFollow` (hoặc Cinemachine) | Follow trễ 0.25 s, dolly lên ở FX-11 |
+| `ui/Hud.js` | Canvas (Screen Space Overlay, `CanvasScaler` Scale With Screen Size 720×1600, Match = Width) | Anchor theo bảng BUILD_SPEC §1c; hàm `place()` đã ghi sẵn x,y,w theo % |
+| `tools/simulate.mjs` | Unit test (Test Framework, EditMode) chạy `GameController` | Kết quả mong đợi: thắng với autopilot |
+
+## 3. Asset
+
+- Copy `public/assets/FoodRun/Art/*` vào `Assets/FoodRun/Art/` (giữ tên thư mục). `MANIFEST.tsv` ghi id catalog gốc.
+- Import settings (BUILD_SPEC §4.1): Sprite (2D and UI), Single, PPU 100, Alpha Is Transparency, Filter Bilinear;
+  nhân vật pivot Bottom Center, còn lại Center; Mip Maps bật cho sprite thế giới.
+- Font glyph (`Art/Font/f1_*.png`): không có file metrics. Quy tắc ghép (đã dùng ở `BitmapFont.js`):
+  chiều cao chữ hoa ≈ 90 px, baseline = đáy glyph, khoảng cách 6% chiều cao, dấu cách 35%, `+` căn giữa chiều cao,
+  viền = các bản sao glyph tô màu viền dịch 16 hướng.
+- Sprite nào cần tô màu (vòng tròn → nhãn số, bánh răng, ô overlay): `SpriteRenderer.color`/`Image.color`, không cần texture mới.
+
+## 4. Hợp đồng sự kiện (giữ nguyên tên khi port)
+
+`reset`, `state {state}`, `count {count}`, `gate:applied {gate, side, op, value, before, after, ids}`,
+`unit:killed {id, cause: saw|boss|fall}`, `pad:bounce`, `crowd:squash`, `crowd:wiped`, `boss:state {smile|angry|panic|dead}`, `boss:count {count,max}`,
+`win:finish`, `barrier:break {index,label,cost}`, `barrier:blocked`, `win:fries`, `win:coin {coins}`, `result:win {coins, gauge}`, `result:lose`.
+
+## 4b. Bệ nhảy và đoạn đường đứt
+
+`GameController._checkGaps()`: đơn vị có (x,z) trong hình chữ nhật của bệ thì lấy `air = {takeZ}`, độ cao = parabol `4·h·t·(1-t)` với `t = (z - takeZ) / jumpLength`
+(`LevelModel.jumpOffset`); đơn vị có độ cao > 0.35 bỏ qua va chạm cưa (`_isAirborne`); đơn vị trên mặt đất đi vào đoạn đứt thì chết (cause `fall`). Unity: `JumpPad`/`Gap` component + tính độ cao trong `CrowdView`, không dùng Rigidbody.
+
+Hiệu ứng nở: `Crowd.add` sinh đơn vị mới tại tâm nhóm với `delay` ngẫu nhiên (0–0.14 s) rồi trượt ra slot với tốc độ `bloomRate` trong `bloomTime`;
+view thêm pop-scale 0.35→1 trong 0.28 s.
+
+## 4c. Đường cầu vồng + tấm chắn
+
+`GameController._tickFinished`: sau vạch đích nhóm chạy trên `runway`; chạm tấm chắn thì trừ `hp` đơn vị và phát `barrier:break` (view tách tấm làm hai nửa, xoay ra ngoài, rơi, mờ dần; Unity: 2 child + tween/Rigidbody giả).
+Không đủ đơn vị thì `barrier:blocked`, nhóm bị dùng hết; vẫn thắng. Lưỡi cưa xoay: `transform.Rotate(0, -spin*dt, 0)` trong Unity (trục Y, ngược chiều kim đồng hồ nhìn từ trên xuống, chú ý Unity quay thuận chiều kim đồng hồ khi giá trị dương).
+
+## 5. Cạm bẫy khi port
+
+- three.js `Sprite` có pivot mặc định giữa; code đặt `center(0.5, 0)` cho nhân vật (Bottom Center ở Unity).
+- Thứ tự vẽ: sprite trong suốt `depthWrite=false`; badge đếm có `depthTest=false`, `renderOrder=10`.
+  Unity: Sorting Layer/Order in Layer cho badge, đừng dựa vào depth.
+- Hệ trục: three.js phải dùng `z → -z` (đã gói ở `Coords.js`); trong Unity bỏ hàm này và dùng trực tiếp.
+- Cưa va chạm bằng khoảng cách trong mặt phẳng xz theo nhịp 0.125 s, mỗi nhịp giết tối đa `max(2, ceil(0.22·N))`
+  (`GameConfig.saw`), không dùng physics engine; trong Unity cũng nên dùng phép tính thuần, không Rigidbody/Collider.
+- Thứ tự cập nhật mỗi frame: `game.tick` → camera → world → crowd → boss → fx → render.
+- Sương mù (fog) + nền gradient: Unity dùng Fog trong Lighting + quad nền hoặc Skybox Gradient.
+
+## 6. Đề xuất thứ tự port
+
+1. Tạo project Unity 6000.3.26f1 (URP), import PNG theo §3.
+2. Port `gameplay/` sang C# thuần + unit test dựa trên `simulate.mjs` (đếm: 1→13→43→86→…→thắng).
+3. Dựng prefab view (Crowd, Boss, Gate, Saw, World) và nối sự kiện.
+4. Dựng Canvas HUD theo anchor; kiểm 3 aspect 9:20, 9:16, 9:21.
+5. Ghi hình theo pha và so với video (quy trình FrameRecorder / make_phase_sheets của GameStudio).

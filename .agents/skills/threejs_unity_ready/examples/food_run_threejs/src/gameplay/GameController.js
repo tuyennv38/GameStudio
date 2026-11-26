@@ -1,0 +1,266 @@
+// GameController: the whole M01 rule set as a state machine. NO rendering and no three.js import.
+// Unity: GameController MonoBehaviour (Update -> tick(dt)); events -> C# events.
+//
+// States: Idle -> Running <-> Fighting -> Finished -> Win | Lose
+// Events emitted (payloads in comments) are the only contract the view/UI layers use.
+
+import { Crowd } from './Crowd.js';
+
+export class GameController {
+  constructor({ config, level, bus, input, rng = Math.random }) {
+    this.rng = rng;
+    this.cfg = config;
+    this.level = level;
+    this.bus = bus;
+    this.input = input;
+    this.crowd = new Crowd(config.crowd, this.rng);
+    this.reset();
+  }
+
+  reset() {
+    this.level.reset();
+    this.crowd = new Crowd(this.cfg.crowd, this.rng);
+    this.state = 'Idle';
+    this.time = 0;       // seconds since the first touch (drives saw patrol)
+    this.z = 0;
+    this.x = 0;
+    this._targetX = 0;
+    this._fightAcc = 0;
+    this._loseTimer = null;
+    this._finishT = 0;
+    this._finishFlags = {};
+    this._runEnded = false; this._reachedEnd = false; this._endT = 0;
+    this.coins = 0;
+    this.crowd.add(this.level.startCount);
+    this.bus.emit('reset', {});
+    this.bus.emit('state', { state: this.state });
+    this.bus.emit('count', { count: this.crowd.count });
+  }
+
+  get clampX() { return this.level.roadHalfWidth - this.cfg.run.clampMargin; }
+
+  _setState(s) { this.state = s; this.bus.emit('state', { state: s }); }
+
+  tick(dt) {
+    dt = Math.min(dt, 0.05);
+    this.input.update(dt);
+    switch (this.state) {
+      case 'Idle':
+        if (this.input.consumeTouchStart()) this._setState('Running'); // FX-01
+        break;
+      case 'Running': this._tickRunning(dt); break;
+      case 'Fighting': this._tickFighting(dt); break;
+      case 'Finished': this._tickFinished(dt); break;
+      default: break;
+    }
+    if (this.state !== 'Idle') this.crowd.update(dt);
+    if (this._loseTimer !== null) {
+      this._loseTimer -= dt;
+      if (this._loseTimer <= 0) { this._loseTimer = null; this._setState('Lose'); this.bus.emit('result:lose', {}); }
+    }
+  }
+
+  // ---- movement -------------------------------------------------------
+  _steerX(dt) {
+    const hw = this.level.roadHalfWidth;
+    this._targetX = (this.input.normX - 0.5) * 2 * hw;
+    this._targetX = Math.max(-this.clampX, Math.min(this.clampX, this._targetX));
+    const k = 1 - Math.exp(-dt / Math.max(0.0001, this.cfg.run.followSmooth));
+    this.x += (this._targetX - this.x) * k;
+  }
+
+  _tickRunning(dt) {
+    this.time += dt;
+    this._steerX(dt);
+    const prev = this.z;
+    this.z += this.cfg.run.speed * dt;
+    this._checkGates(prev);
+    this._checkGaps();
+    this._checkSaws(prev, dt);
+    if (this.state === 'Lose' || this._loseTimer !== null) return;
+    this._checkBoss();
+    if (this.state === 'Running' && this.z >= this.level.finishZ) this._startFinish();
+  }
+
+  // ---- gates ------------------------------------------------------------
+  _checkGates(prev) {
+    for (const g of this.level.gates) {
+      if (g.done || !(prev < g.z && this.z >= g.z)) continue;
+      const side = this.x < 0 ? 'left' : 'right';
+      const lane = g[side];
+      const before = this.crowd.count;
+      const after = lane.op === 'add' ? before + lane.value : before * lane.value;
+      const ids = this.crowd.add(after - before);
+      g.done = true; g.takenSide = side;
+      this.bus.emit('gate:applied', { gate: g, side, op: lane.op, value: lane.value, before, after, ids });
+      this.bus.emit('count', { count: this.crowd.count });
+    }
+  }
+
+  // ---- jump pad + gap ----------------------------------------------------
+  // A unit that steps on the pad (its own x/z inside the pad rectangle) takes off and flies over the gap.
+  // A unit that reaches the gap while on the ground falls and dies. Units in the air ignore the gap.
+  _checkGaps() {
+    const fell = [];
+    let bounced = false;
+    for (const gap of this.level.gaps) {
+      const p = gap.pad, landZ = this.level.rampEndZ(gap) + this.level.flightLength(gap);
+      for (const u of this.crowd.units) {
+        const wz = this.z + u.oz, wx = this.x + u.ox;
+        const air = u.air && u.air.gap === gap.id;
+        if (!air && !u.padDone && wz >= p.z && wz <= p.z + p.depth && wx >= p.xMin && wx <= p.xMax) {
+          u.air = { gap: gap.id }; u.padDone = true; bounced = true;
+        }
+        if (u.air && u.air.gap === gap.id) {
+          if (wz >= landZ) u.air = null; // landed
+        } else if (wz > gap.zStart + 0.3 && wz < gap.zEnd) {
+          fell.push(u.id);
+        }
+      }
+    }
+    if (bounced) this.bus.emit('pad:bounce', {});
+    if (fell.length) this._killUnits(fell, 'fall');
+  }
+
+  // a unit counts as "in the air" (immune to saws) while its jump height exceeds this
+  _isAirborne(u) {
+    if (!u.air) return false;
+    const gap = this.level.gaps.find((q) => q.id === u.air.gap);
+    return !!gap && this.level.jumpOffset(gap, this.z + u.oz) > 0.35;
+  }
+
+  // ---- saws -------------------------------------------------------------
+  // Saws cut on a fixed tick (cfg.saw.tick) and each tick removes at most
+  // max(minPerTick, ceil(fraction * count)) of the overlapped units (OBS: 73->57->44 in 2x125 ms).
+  _checkSaws(prev, dt) {
+    const sc = this.cfg.saw;
+    this._sawAcc = (this._sawAcc || 0) + dt;
+    if (this._sawAcc >= sc.tick) {
+      this._sawAcc %= sc.tick;
+      const r = this.crowd.unitRadius();
+      const hits = [];
+      for (const s of this.level.saws) {
+        const sx = this.level.sawX(s, this.time);
+        for (const u of this.crowd.units) {
+          if (this._isAirborne(u)) continue; // jumped over the saw
+          const dx = this.x + u.ox - sx, dz = this.z + u.oz - s.z;
+          const d2 = dx * dx + dz * dz;
+          if (d2 < (s.radius + r) * (s.radius + r) && !hits.some((h) => h.id === u.id)) hits.push({ id: u.id, d2 });
+        }
+      }
+      if (hits.length) {
+        const cap = Math.max(sc.minPerTick, Math.ceil(sc.fraction * this.crowd.count));
+        hits.sort((a, b) => a.d2 - b.d2);
+        this._killUnits(hits.slice(0, cap).map((h) => h.id), 'saw');
+      }
+    }
+    // FX-10: crowd squashes when it crosses the saw row
+    for (const s of this.level.saws) {
+      if (s.row && !s._crossed && this.z >= s.z) {
+        s._crossed = true;
+        if (s.id === 'row_0') this.bus.emit('crowd:squash', {});
+      }
+    }
+  }
+
+  _killUnits(ids, cause) {
+    const removed = this.crowd.remove(ids);
+    for (const id of removed) this.bus.emit('unit:killed', { id, cause });
+    this.bus.emit('count', { count: this.crowd.count });
+    if (this.crowd.count <= 0 && this._loseTimer === null && this.state !== 'Lose' && this.state !== 'Finished' && this.state !== 'Win') {
+      this._loseTimer = this.cfg.lose.delay; // 0.4 s before the Lose UI
+      this.bus.emit('crowd:wiped', {});
+    }
+  }
+
+  // ---- boss ---------------------------------------------------------------
+  _checkBoss() {
+    const b = this.level.boss;
+    if (!b.alive) return;
+    const stopZ = b.z - b.radius - this.cfg.fight.stopGap;
+    if (!b.triggered && this.z >= stopZ - 9) { // FX-06: ~0.9 s anticipation
+      b.triggered = true; b.state = 'angry';
+      this.bus.emit('boss:state', { state: 'angry' });
+    }
+    if (this.z >= stopZ) {
+      this.z = stopZ;
+      this._fightAcc = 0;
+      b.state = 'panic';
+      this.bus.emit('boss:state', { state: 'panic' });
+      this._setState('Fighting');
+    }
+  }
+
+  _tickFighting(dt) {
+    this._steerX(dt);
+    if (this._loseTimer !== null) return;       // crowd wiped: waiting for the Lose UI
+    const b = this.level.boss, f = this.cfg.fight;
+    this._fightAcc += dt;
+    while (this._fightAcc >= f.tick && this.state === 'Fighting') {
+      this._fightAcc -= f.tick;
+      b.hp -= f.perTick;                       // spec: both lose ~4 per tick
+      this.bus.emit('boss:count', { count: Math.max(0, b.hp), max: b.count });
+      const units = [...this.crowd.units].sort((p, q) => q.oz - p.oz).slice(0, Math.min(f.perTick, this.crowd.count));
+      this._killUnits(units.map((u) => u.id), 'boss');
+      if (b.hp <= 0) { this._bossDies(); return; }
+      if (this.crowd.count <= 0) { this.bus.emit('boss:state', { state: 'smile' }); return; }
+    }
+  }
+
+  _bossDies() {
+    const b = this.level.boss;
+    b.alive = false; b.hp = 0;
+    this.bus.emit('boss:state', { state: 'dead' }); // FX-08: squash then shatter
+    this._setState('Running');
+  }
+
+  // ---- finish -------------------------------------------------------------
+  _startFinish() {
+    this._finishT = 0;
+    this._finishFlags = {};
+    this._runEnded = false; this._endT = 0;
+    this._setState('Finished');
+    this.bus.emit('win:finish', {});
+  }
+
+  // After the finish line the crowd runs down the rainbow runway and rams the rank barriers
+  // (#20, #19, #18). Each barrier costs `hp` units and splits in two when the crowd has enough;
+  // with fewer units the crowd is used up on it and the run ends there. Either way the level is won.
+  _tickFinished(dt) {
+    this._finishT += dt;
+    this._steerX(dt);
+    this.x += (0 - this.x) * Math.min(1, dt * 3);
+    if (!this._runEnded) {
+      this.z += this.cfg.run.speed * dt;
+      for (const b of this.level.barriers) {
+        if (b.broken || this.z < b.z - 0.4) continue;
+        if (this.crowd.count >= b.hp) {
+          const ids = [...this.crowd.units].sort((p, q) => q.oz - p.oz).slice(0, b.hp).map((u) => u.id);
+          b.broken = true;
+          this._killUnits(ids, 'barrier');
+          this.bus.emit('barrier:break', { index: b.index, label: b.label, cost: b.hp });
+        } else {
+          this._killUnits(this.crowd.units.map((u) => u.id), 'barrier');
+          this.z = b.z - 0.4; this._runEnded = true; this._reachedEnd = false;
+          this.bus.emit('barrier:blocked', { index: b.index, label: b.label });
+          break;
+        }
+      }
+      if (!this._runEnded && this.z >= this.level.runwayEndZ) { this.z = this.level.runwayEndZ; this._runEnded = true; this._reachedEnd = true; }
+      if (this._runEnded) this._endT = 0;
+      return;
+    }
+    this._endT += dt;
+    const w = this.cfg.win, t = this._endT, fl = this._finishFlags;
+    const once = (k, cond, fn) => { if (cond && !fl[k]) { fl[k] = true; fn(); } };
+    once('fries', this._reachedEnd && t >= w.friesPopAt, () => this.bus.emit('win:fries', {}));      // FX-12
+    once('coin', t >= w.coinAt, () => {                                                              // FX-15
+      this.coins += this.level.data.rewards.coinsOnWin;
+      this.bus.emit('win:coin', { coins: this.coins });
+    });
+    once('card', t >= w.cardAt, () => { this._setState('Win'); this.bus.emit('result:win', { coins: this.coins, gauge: this.level.data.rewards.gaugePercent }); }); // FX-16
+  }
+
+  // public helpers for UI
+  restart() { this.reset(); }
+}

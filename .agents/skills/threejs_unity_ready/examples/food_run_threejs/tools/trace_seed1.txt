@@ -1,0 +1,109 @@
+t0 Idle z=0.00 x=0.00 n=1
+t30 Idle z=0.00 x=0.00 n=1
+state Running
+t60 Running z=4.17 x=1.58 n=1
+t90 Running z=9.17 x=1.60 n=1
+gate 0 right add12 1->13
+t120 Running z=14.17 x=1.60 n=13
+gate 1 right add30 13->43
+t150 Running z=19.17 x=0.08 n=43
+t180 Running z=24.17 x=0.00 n=43
+t210 Running z=29.17 x=0.00 n=43
+t240 Running z=34.17 x=0.00 n=43
+t270 Running z=39.17 x=0.00 n=43
+t300 Running z=44.17 x=-1.01 n=43
+t330 Running z=49.17 x=-1.60 n=43
+t360 Running z=54.17 x=-1.60 n=43
+t390 Running z=59.17 x=-1.60 n=43
+t420 Running z=64.17 x=-1.60 n=43
+gate 2 left mul2 43->86
+t450 Running z=69.17 x=-0.03 n=86
+t480 Running z=74.17 x=1.77 n=86
+t510 Running z=79.17 x=1.80 n=86
+pad bounce
+pad bounce
+pad bounce
+pad bounce
+pad bounce
+pad bounce
+pad bounce
+pad bounce
+pad bounce
+pad bounce
+pad bounce
+pad bounce
+pad bounce
+t540 Running z=84.17 x=0.17 n=86
+t570 Running z=89.17 x=-0.55 n=86
+t600 Running z=94.17 x=0.99 n=86
+t630 Running z=99.17 x=0.21 n=86
+t660 Running z=104.17 x=0.00 n=85
+t690 Running z=109.17 x=0.76 n=85
+boss angry
+t720 Running z=114.17 x=-0.86 n=61
+t750 Running z=119.17 x=-0.01 n=61
+boss panic
+state Fighting
+bosscount 36
+t780 Fighting z=122.30 x=-0.00 n=57
+bosscount 32
+bosscount 28
+bosscount 24
+bosscount 20
+t810 Fighting z=122.30 x=-0.00 n=41
+bosscount 16
+bosscount 12
+bosscount 8
+bosscount 4
+t840 Fighting z=122.30 x=-0.00 n=25
+bosscount 0
+boss dead
+state Running
+t870 Running z=126.47 x=-0.00 n=21
+t900 Running z=131.47 x=-1.58 n=21
+t930 Running z=136.47 x=-1.60 n=21
+t960 Running z=141.47 x=-1.60 n=21
+t990 Running z=146.47 x=-1.60 n=21
+gate 3 left add14 21->35
+t1020 Running z=151.47 x=-1.60 n=35
+gate 4 left mul2 35->70
+t1050 Running z=156.47 x=-0.42 n=70
+t1080 Running z=161.47 x=-0.77 n=70
+t1110 Running z=166.47 x=-0.80 n=70
+pad bounce
+pad bounce
+pad bounce
+pad bounce
+pad bounce
+pad bounce
+pad bounce
+pad bounce
+pad bounce
+pad bounce
+pad bounce
+pad bounce
+t1140 Running z=171.47 x=-0.18 n=50
+t1170 Running z=176.47 x=-0.00 n=49
+t1200 Running z=181.47 x=-0.00 n=49
+t1230 Running z=186.47 x=-0.00 n=49
+t1260 Running z=191.47 x=-0.00 n=49
+t1290 Running z=196.47 x=-0.00 n=49
+state Finished
+win:finish
+t1320 Finished z=201.47 x=-0.00 n=49
+barrier 0 break
+t1350 Finished z=206.47 x=-0.00 n=44
+barrier 1 break
+t1380 Finished z=211.47 x=-0.00 n=34
+t1410 Finished z=216.47 x=-0.00 n=34
+barrier 2 break
+t1440 Finished z=221.47 x=-0.00 n=19
+t1470 Finished z=226.47 x=-0.00 n=19
+t1500 Finished z=229.00 x=-0.00 n=19
+win:fries
+win:coin 1
+t1530 Finished z=229.00 x=-0.00 n=19
+t1560 Finished z=229.00 x=-0.00 n=19
+state Win
+result:win 1 30
+end Win z=229.00 n=19 coins=1 tick=1571
