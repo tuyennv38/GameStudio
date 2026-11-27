@@ -8,6 +8,8 @@
 #   video_tools.ps1 -Mode overview -Video v.mp4 -Out <study>\raw_media
 #   video_tools.ps1 -Mode burst -Video v.mp4 -At 12.4 -Duration 1.5 -Fps 10 -Name impact -Out <M01>\screens
 #   video_tools.ps1 -Mode burst ... -Crop "0.25,0.4,0.5,0.3"      (x,y,w,h as fractions: zoom a small effect)
+#   video_tools.ps1 -Mode burst ... -Fps 0                         (NATIVE fps of the video: slow-motion frame by frame, e.g. 24.17 fps = 41.4 ms per frame)
+#   video_tools.ps1 -Mode clip ... -Slow 4                         (slow-motion mp4, 4x slower, no audio; for a person to watch)
 #   video_tools.ps1 -Mode grid -Video v.mp4 -At 3.0 -Name layout -Out <M01>\screens
 #   video_tools.ps1 -Mode clip -Video v.mp4 -At 5 -To 31 -Name segment_m01 -Out <M01>\clips
 #   video_tools.ps1 -Mode compare -Reference ref.jpg -Capture unity.png -Name layout -Out <dev>\compare
@@ -18,7 +20,8 @@ param(
     [string]$At = "0",
     [string]$To = "",
     [double]$Duration = 1.5,
-    [int]$Fps = 10,
+    [double]$Fps = 10,            # burst: frames per second; 0 = the video's NATIVE fps (slow-motion at full time resolution)
+    [double]$Slow = 1,            # clip: slow-motion factor (4 = four times slower, no audio)
     [string]$Crop = "",
     [string]$Name = "",
     [double]$Interval = 0,        # overview: seconds between tiles (0 = auto)
@@ -101,17 +104,18 @@ switch ($Mode) {
     Write-Output "scene cuts ($($cuts.Count)): $(($cutLines | Select-Object -First 40) -join ' | ')"
 }
 'burst' {
+    if ($Fps -le 0) { $Fps = [double]$meta.fps }
     $start = Sec $At; $n = [math]::Ceiling($Duration * $Fps)
     $cols = if ($Columns) { $Columns } elseif ($portrait) { 6 } else { 4 }
     $rows = [math]::Ceiling($n / $cols)
     $tw = if ($Crop) { if ($portrait) { 260 } else { 360 } } elseif ($portrait) { 200 } else { 320 }
-    $chain = @("fps=$Fps")
+    $chain = @("fps=$(F $Fps)")
     if ($Crop) { $c = $Crop.Split(',') | ForEach-Object { [double]::Parse($_.Trim(), $inv) }; $chain += "crop=iw*$(F $c[2]):ih*$(F $c[3]):iw*$(F $c[0]):ih*$(F $c[1])" }
     $chain += "scale=$($tw):-2"; $chain += (Label "%{pts\:hms\:$(F $start)} f%{n}" 14); $chain += "tile=$($cols)x$($rows):padding=3:margin=3"
     if (-not $Name) { $Name = 'burst_' + ((F $start) -replace '\.', 'p') }
     $file = Join-Path $Out "$Name.jpg"
     Run-FF @('-ss', (F $start), '-t', (F $Duration), '-i', $Video, '-vf', ($chain -join ','), '-frames:v', '1', '-q:v', '3', $file)
-    Write-Output "burst: $file | $(Hms $start) +$(F $Duration)s @ $($Fps)fps = $n frames ($($cols)x$($rows)), 1 frame = $(F (1000.0/$Fps))ms$(if ($Crop) { " crop=$Crop" })"
+    Write-Output "burst: $file | $(Hms $start) +$(F $Duration)s @ $(F $Fps)fps = $n frames ($($cols)x$($rows)), 1 frame = $(F (1000.0/$Fps))ms$(if ($Crop) { " crop=$Crop" })"
 }
 'grid' {
     $t = Sec $At; if (-not $Name) { $Name = 'grid_' + ((F $t) -replace '\.', 'p') }
@@ -125,8 +129,15 @@ switch ($Mode) {
     $s = Sec $At; $e = Sec $To; if ($e -le $s) { throw "-To must be > -At" }
     if (-not $Name) { $Name = 'clip_' + ((F $s) -replace '\.', 'p') }
     $file = Join-Path $Out "$Name.mp4"
+    if ($Slow -gt 1) {   # slow-motion copy for a human to watch (every source frame is kept, shown $Slow times longer)
+        if (-not $PSBoundParameters.ContainsKey('Name')) { $Name = $Name + '_slow' } else { $Name = $Name + '_x' + (F $Slow) }
+        $file = Join-Path $Out "$Name.mp4"
+        Run-FF @('-ss', (F $s), '-to', (F $e), '-i', $Video, '-vf', "setpts=$(F $Slow)*PTS", '-an', '-c:v', 'libx264', '-crf', '20', '-preset', 'fast', $file)
+        Write-Output "clip (slow x$(F $Slow)): $file | $(Hms $s) -> $(Hms $e)"
+    } else {
     Run-FF @('-ss', (F $s), '-to', (F $e), '-i', $Video, '-c:v', 'libx264', '-crf', '20', '-preset', 'fast', '-c:a', 'aac', $file)
     Write-Output "clip: $file | $(Hms $s) -> $(Hms $e)"
+    }
 }
 'compare' {
     if (-not (Test-Path $Reference) -or -not (Test-Path $Capture)) { throw "Need -Reference and -Capture images" }
