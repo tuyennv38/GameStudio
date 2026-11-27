@@ -123,7 +123,9 @@ Gameplay: `run.*`, `crowd.*` (`unitSize*`, `packing`, `rowDz`, `depthStretch`, `
 Đám đông = một mesh động sắp xếp xa→gần (alpha theo đỉnh, "wash trắng" qua kênh phụ chỉ cho vật liệu đám đông); nhãn số = `LiveBadge` (không tạo texture mới cho mỗi số); FX pool; HUD cache chữ; bóng/nhãn bám trọng tâm khối.
 
 ### H. Đã port / chưa port
-Commit three.js đã port gần nhất: `36f5f53` (Unity `83e11d7`). Phần sau commit này (nếu có) chưa port: dùng `git diff 36f5f53 -- src tools public`.
+Commit three.js đã port gần nhất: `ad619fd` (cây làm việc sạch lúc port, 2026-11-27). Unity: đã đối chiếu trên cây làm việc sau commit `2a9a6a2`; phần đường nhảy bám dốc (ramp + parabol tiếp tuyến theo z từng đơn vị, bỏ `jump.lag`, `GetJumpState` có `Slope`, mesh dốc/viền/mặt đứng, co giãn theo độ dốc, bóng từng đơn vị gộp một mesh), `level_m01/02/03.json` và 3 trace `--fixed` chưa được commit ở repo Unity. Phần sau `ad619fd` (nếu có): dùng `git diff ad619fd -- src tools public`.
+Đã port trong đợt này: `Crowd` (kích thước theo tiến độ, bột nhào ép tường, neo đầu, `_assign`, lỗ + gom cục bộ), `LevelModel.vary/cameraScale`, độ khó ngẫu nhiên + chế độ dễ (`Losses/Easy`, `level:varied`), `boss:hit`, `unit:killed.src`, bọt (`FxSystem.Foam/Pop`), ghost theo nguyên nhân chết, bóng từng đơn vị, camera theo `cameraScale`, level 3 (`MoreLevels`, `ParityTest.Run(3)`). Trace parity: `--fixed` (`GameConfig.DifficultyRandomize=false` trong `ParityTest.Replay`).
+Khác biệt có chủ ý: `Crowd` giữ nguyên thứ tự phép tính của JS nhưng dùng sắp xếp trộn ổn định có so sánh nội tuyến, chọn n phần tử nhỏ nhất bằng quickselect (cùng tập với "sort rồi lấy n đầu"), và dựng thứ tự `_order/_rank` khi cần (`EnsureOrder`) để giảm chi phí bố cục lại; tint đơn vị mới dùng bình phương/căn bậc hai thay cho giải mã sRGB (project Gamma); `ParityTest` in số bằng `toFixed(2)` chính xác (BigInteger) vì "F2" của Mono làm tròn khác ở x.xx5.
 
 ### I. GAP và chưa xác minh
 Xem README. Chưa xác minh: âm thanh, hit-stop, cảm giác chơi, chạm thật trên thiết bị.
