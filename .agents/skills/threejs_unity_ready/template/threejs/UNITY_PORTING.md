@@ -24,3 +24,33 @@ Phạm vi: chỉ tài liệu. Việc port làm sau; kiến trúc dưới đây g
 
 ## Việc riêng của game này
 - (điền) sự kiện, hệ thống gameplay, GAP cần chú ý khi port.
+
+## Hợp đồng bàn giao (điền đủ; skill `unity_port_from_threejs` đọc đúng các tiêu đề này)
+Xem `references/PORTABILITY.md` §8 của skill `threejs_unity_ready`.
+
+### A. Bảng file → thành phần Unity
+(đã có ở bảng trên; thêm tên lớp C# đích)
+
+### B. Hợp đồng sự kiện
+(bảng: tên, payload, ai phát, ai nghe; trùng `docs/EVENTS.md`)
+
+### C. Thứ tự cập nhật mỗi khung
+`game.tick` → camera → world → crowd → boss → fx → hud (sửa cho đúng game)
+
+### D. Cấu hình và dữ liệu
+(khoá `GameConfig` ảnh hưởng gameplay; trường `level.json` theo level)
+
+### E. Input
+`{ update, normX, consumeTouchStart, reset, sync }`, kéo thả tương đối, mức độ nhạy, nút UI nào chặn chạm.
+
+### F. Trace chuẩn
+(lệnh tạo từng trace, định dạng dòng, seed)
+
+### G. Phần chỉ-view cần dựng riêng ở Unity
+(hiệu ứng/đối tượng + gợi ý: mesh gộp, pool, shader)
+
+### H. Đã port / chưa port
+Commit three.js đã port gần nhất: (điền)
+
+### I. GAP và chưa xác minh
+(điền)

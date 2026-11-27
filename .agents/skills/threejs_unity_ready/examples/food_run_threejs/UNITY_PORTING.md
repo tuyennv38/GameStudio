@@ -98,3 +98,32 @@ Bản Unity (`05_unity_playable/FoodRun`) đã port: spawn (đẩy nhanh, vệt 
 ### Cập nhật jump + hình khối (đã port sang Unity)
 - `GameController._checkGaps`: trạng thái theo từng khe (`air/done/missed`), cả nhóm cất cánh/hạ cánh một lúc; `CrowdView` không còn làm mượt độ cao từng đơn vị.
 - `Crowd`: lưới tạo từ config (`rowDz`, `depthStretch`, `packing`); `unitSizeMin 0.12`. Trace L1/L2 đã tạo lại; bản Unity đã port cùng thay đổi và khớp trace.
+
+## Hợp đồng bàn giao (A–I, cho skill `unity_port_from_threejs`)
+
+### A. Bảng file → thành phần Unity
+Xem bảng §2 phía trên. Lớp C# đích trùng tên file: `Crowd`, `LevelModel`, `GameController`, `GameEvents`, `Rng`, `PointerInput/AutopilotInput`, `CrowdView`, `BossView`, `WorldView`, `FxSystem`, `Hud`, `Bootstrap`.
+
+### B. Hợp đồng sự kiện
+Xem `docs/EVENTS.md` / §4. Thêm `level:loaded {index, level}` (view dựng lại).
+
+### C. Thứ tự cập nhật mỗi khung
+`game.tick` → camera → world → crowd → boss → fx → hud.
+
+### D. Cấu hình và dữ liệu
+Gameplay: `run.*`, `crowd.*` (`unitSize*`, `packing`, `rowDz`, `depthStretch`, `wallMargin`, `wallSpread`, `bloom*`, `push*`), `saw`, `fight`, `win`. Level: `maxCount`, `unitSize{floor,hold}`, `boss.perTick`, `gaps[]`, `runway`. View-only: `crowd.spawnFade`, `juice.*`.
+
+### E. Input
+`{ update, normX, consumeTouchStart, reset, sync }`; kéo thả tương đối; độ nhạy 0,5–3 bước 0,1 (`GameConfig.input`), hai nút góc trên chặn chạm (`data-ui-button` ↔ `IsOverButton`).
+
+### F. Trace chuẩn
+`npm run test:sim` → `tools/trace_seed1.txt` (level 1), `npm run test:sim2` → `tools/trace_m02_seed1.txt` (level 2); seed 1; dòng: sự kiện + `t<tick> <state> z= x= n=` mỗi 30 tick + `end`.
+
+### G. Phần chỉ-view cần dựng riêng ở Unity
+Đám đông = một mesh động sắp xếp xa→gần (alpha theo đỉnh, "wash trắng" qua kênh phụ chỉ cho vật liệu đám đông); nhãn số = `LiveBadge` (không tạo texture mới cho mỗi số); FX pool; HUD cache chữ; bóng/nhãn bám trọng tâm khối.
+
+### H. Đã port / chưa port
+Commit three.js đã port gần nhất: `36f5f53` (Unity `83e11d7`). Phần sau commit này (nếu có) chưa port: dùng `git diff 36f5f53 -- src tools public`.
+
+### I. GAP và chưa xác minh
+Xem README. Chưa xác minh: âm thanh, hit-stop, cảm giác chơi, chạm thật trên thiết bị.

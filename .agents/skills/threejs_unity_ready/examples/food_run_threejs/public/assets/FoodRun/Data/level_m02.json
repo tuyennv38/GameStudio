@@ -1,11 +1,13 @@
 {
-  "_comment": "M02 (INF, designed for the three.js prototype; no original data). Gate chain lets the crowd reach the 2000 cap in two stretches.",
+  "_comment": "M02 (INF, designed for the three.js prototype; no original data). Gate chain lets the crowd reach the 2000 cap in two stretches. The road is 1.5x wider (roadHalfWidth 4.8, cameraScale 1.45) so the crowd spreads sideways; unit size is unchanged.",
   "id": "M02_Big_Crowd",
   "name": "Level 2",
   "startCount": 1,
   "maxCount": 2000,
-  "roadHalfWidth": 3.2,
-  "unitSize": { "floor": 0.2, "hold": 900 },
+  "roadHalfWidth": 4.8,
+  "unitSize": {
+    "floor": 0.5
+  },
   "gates": [
     {
       "z": 10,
@@ -90,9 +92,9 @@
       "id": "gap_saw",
       "z": 87,
       "x": 0,
-      "radius": 0.8,
+      "radius": 0.88,
       "patrol": {
-        "amplitude": 2.3,
+        "amplitude": 3.45,
         "angularSpeed": 1.6,
         "phase": 0.4
       }
@@ -101,9 +103,9 @@
       "id": "patrol_a",
       "z": 100,
       "x": 0,
-      "radius": 0.8,
+      "radius": 0.88,
       "patrol": {
-        "amplitude": 2.2,
+        "amplitude": 3.3,
         "angularSpeed": 1.5,
         "phase": 0
       },
@@ -113,9 +115,9 @@
       "id": "patrol_b",
       "z": 132,
       "x": 0,
-      "radius": 0.85,
+      "radius": 0.94,
       "patrol": {
-        "amplitude": 2.3,
+        "amplitude": 3.45,
         "angularSpeed": 1.3,
         "phase": 3.14
       }
@@ -123,42 +125,63 @@
     {
       "id": "row_0",
       "z": 205,
-      "x": -2.75,
+      "x": -4.4,
       "radius": 0.5,
       "row": true
     },
     {
       "id": "row_1",
       "z": 205,
-      "x": -1.65,
+      "x": -3.3,
       "radius": 0.5,
       "row": true
     },
     {
       "id": "row_2",
       "z": 205,
-      "x": -0.55,
+      "x": -2.2,
       "radius": 0.5,
       "row": true
     },
     {
       "id": "row_3",
       "z": 205,
-      "x": 0.55,
+      "x": -1.1,
       "radius": 0.5,
       "row": true
     },
     {
       "id": "row_4",
       "z": 205,
-      "x": 1.65,
+      "x": 0,
       "radius": 0.5,
       "row": true
     },
     {
       "id": "row_5",
       "z": 205,
-      "x": 2.75,
+      "x": 1.1,
+      "radius": 0.5,
+      "row": true
+    },
+    {
+      "id": "row_6",
+      "z": 205,
+      "x": 2.2,
+      "radius": 0.5,
+      "row": true
+    },
+    {
+      "id": "row_7",
+      "z": 205,
+      "x": 3.3,
+      "radius": 0.5,
+      "row": true
+    },
+    {
+      "id": "row_8",
+      "z": 205,
+      "x": 4.4,
       "radius": 0.5,
       "row": true
     }
@@ -184,8 +207,8 @@
       "pad": {
         "z": 81,
         "depth": 0.8,
-        "xMin": -1.2,
-        "xMax": 3.2
+        "xMin": -1.8,
+        "xMax": 4.8
       },
       "jump": {
         "rampAngleDeg": 30,
@@ -199,8 +222,8 @@
       "pad": {
         "z": 203,
         "depth": 0.8,
-        "xMin": -3.2,
-        "xMax": 1
+        "xMin": -4.8,
+        "xMax": 1.5
       },
       "jump": {
         "rampAngleDeg": 30,
@@ -231,5 +254,6 @@
     ],
     "endZ": 266,
     "bannerText": "+500"
-  }
+  },
+  "cameraScale": 1.45
 }

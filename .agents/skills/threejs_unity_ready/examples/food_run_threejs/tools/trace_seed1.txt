@@ -24,63 +24,63 @@ pad bounce
 t540 Running z=84.17 x=0.12 n=86
 t570 Running z=89.17 x=-0.58 n=86
 t600 Running z=94.17 x=1.11 n=86
-t630 Running z=99.17 x=0.18 n=83
+t630 Running z=99.17 x=0.18 n=84
 t660 Running z=104.17 x=0.00 n=79
 t690 Running z=109.17 x=0.79 n=79
 boss angry
-t720 Running z=114.17 x=-0.94 n=55
-t750 Running z=119.17 x=-0.00 n=55
+t720 Running z=114.17 x=-0.94 n=46
+t750 Running z=119.17 x=-0.00 n=43
 boss panic
 state Fighting
 bosscount 36
-t780 Fighting z=122.30 x=-0.00 n=51
 bosscount 32
 bosscount 28
+t780 Fighting z=120.00 x=-0.00 n=31
 bosscount 24
 bosscount 20
-t810 Fighting z=122.30 x=-0.00 n=35
 bosscount 16
 bosscount 12
+t810 Fighting z=120.00 x=-0.00 n=15
 bosscount 8
 bosscount 4
-t840 Fighting z=122.30 x=-0.00 n=19
 bosscount 0
 boss dead
 state Running
-t870 Running z=126.47 x=-0.00 n=15
-t900 Running z=131.47 x=-1.59 n=15
-t930 Running z=136.47 x=-1.60 n=15
-t960 Running z=141.47 x=-1.60 n=15
-t990 Running z=146.47 x=-1.60 n=15
-gate 3 left add14 15->29
-t1020 Running z=151.47 x=-1.60 n=29
-gate 4 left mul2 29->58
-t1050 Running z=156.47 x=-0.35 n=58
-t1080 Running z=161.47 x=-0.78 n=58
-t1110 Running z=166.47 x=-0.80 n=58
+t840 Running z=121.34 x=-0.00 n=3
+t870 Running z=126.34 x=-0.00 n=3
+t900 Running z=131.34 x=-1.59 n=3
+t930 Running z=136.34 x=-1.60 n=3
+t960 Running z=141.34 x=-1.60 n=3
+t990 Running z=146.34 x=-1.60 n=3
+gate 3 left add14 3->17
+t1020 Running z=151.34 x=1.38 n=17
+gate 4 right add20 17->37
+t1050 Running z=156.34 x=0.34 n=37
+t1080 Running z=161.34 x=-0.78 n=37
+t1110 Running z=166.34 x=-0.80 n=37
 pad bounce
-t1140 Running z=171.47 x=-0.14 n=58
-t1170 Running z=176.47 x=-0.00 n=58
-t1200 Running z=181.47 x=-0.00 n=58
-t1230 Running z=186.47 x=-0.00 n=58
-t1260 Running z=191.47 x=-0.00 n=58
-t1290 Running z=196.47 x=-0.00 n=58
+t1140 Running z=171.34 x=-0.14 n=37
+t1170 Running z=176.34 x=-0.00 n=37
+t1200 Running z=181.34 x=-0.00 n=37
+t1230 Running z=186.34 x=-0.00 n=37
+t1260 Running z=191.34 x=-0.00 n=37
+t1290 Running z=196.34 x=-0.00 n=37
 state Finished
 win:finish
-t1320 Finished z=201.47 x=-0.00 n=58
+t1320 Finished z=201.34 x=-0.00 n=37
 barrier 0 break
-t1350 Finished z=206.47 x=-0.00 n=53
+t1350 Finished z=206.34 x=-0.00 n=32
 barrier 1 break
-t1380 Finished z=211.47 x=-0.00 n=43
-t1410 Finished z=216.47 x=-0.00 n=43
+t1380 Finished z=211.34 x=-0.00 n=22
+t1410 Finished z=216.34 x=-0.00 n=22
 barrier 2 break
-t1440 Finished z=221.47 x=-0.00 n=28
-t1470 Finished z=226.47 x=-0.00 n=28
-t1500 Finished z=229.00 x=-0.00 n=28
+t1440 Finished z=221.34 x=-0.00 n=7
+t1470 Finished z=226.34 x=-0.00 n=7
+t1500 Finished z=229.00 x=-0.00 n=7
 win:fries
 win:coin 1
-t1530 Finished z=229.00 x=-0.00 n=28
-t1560 Finished z=229.00 x=-0.00 n=28
+t1530 Finished z=229.00 x=-0.00 n=7
+t1560 Finished z=229.00 x=-0.00 n=7
 state Win
 result:win 1 30
-end Win z=229.00 n=28 coins=1 tick=1571
+end Win z=229.00 n=7 coins=1 tick=1571

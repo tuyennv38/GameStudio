@@ -12,6 +12,7 @@ export class Stage {
     this.scene = new THREE.Scene();
     const cc = GameConfig.camera;
     this.camera = new THREE.PerspectiveCamera(cc.fov, 0.45, 0.1, 400);
+    this.camScale = 1; this._camScale = 1;
     this.camZ = 0; this.dolly = { y: 0, z: 0, t: 1, from: { y: 0, z: 0 }, dur: 1 };
     this.resize();
     new ResizeObserver(() => this.resize()).observe(container);
@@ -31,6 +32,7 @@ export class Stage {
   update(dt, groupZ, snap = false) {
     const cc = GameConfig.camera;
     if (snap) this.camZ = groupZ; else this.camZ += (groupZ - this.camZ) * (1 - Math.exp(-dt / cc.followLag));
+    this._camScale += (this.camScale - this._camScale) * (snap ? 1 : 1 - Math.exp(-dt / 0.4)); const cs = this._camScale; // eases when the level changes
     const d = this.dolly;
     if (d.t < 1) {
       d.t = Math.min(1, d.t + dt / d.dur);
@@ -38,8 +40,8 @@ export class Stage {
       d.y = d.from.y + (cc.dolly.y - d.from.y) * e;
       d.z = d.from.z + (cc.dolly.z - d.from.z) * e;
     }
-    setThree(this.camera, cc.offset.x, cc.offset.y + d.y, this.camZ + cc.offset.z + d.z);
-    this.camera.lookAt(0, 0, -(this.camZ + cc.lookAhead));
+    setThree(this.camera, cc.offset.x, (cc.offset.y + d.y) * cs, this.camZ + (cc.offset.z + d.z) * cs);
+    this.camera.lookAt(0, 0, -(this.camZ + cc.lookAhead * cs));
   }
 
   render() { this.renderer.render(this.scene, this.camera); }

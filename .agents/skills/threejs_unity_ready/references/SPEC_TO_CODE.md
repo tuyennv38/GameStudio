@@ -9,11 +9,12 @@
 | §1 Phần tử nhìn thấy (vị trí %, kích thước) | `ui/Hud.js` (`place`), `view/*` (vị trí thế giới) | % màn hình → `place({x,y,w})`; vật thế giới → toạ độ gameplay |
 | §2 Tham số (tốc độ, input, công thức) | `config/GameConfig.js` | mỗi hằng số một dòng + nhãn nguồn |
 | §3 Timeline / pha (Idle, Run, Impact, Win/Lose) | `GameController` (state machine) | mỗi pha một state hoặc một cờ; chuyển pha phát `state` |
+| `feel_spec.md` (FEEL-xx: spawn + va chạm) | `GameConfig.juice` + `view/*`; phần đổi số lượng/vị trí → gameplay | mỗi FEEL: "công thức cảm giác" (từng bước kèm ms) thành code đúng thứ tự và thời gian; thông số OBS/INF vào `GameConfig` có nhãn nguồn; mục "KHÔNG xảy ra" thì không thêm hiệu ứng thừa; hiệu ứng làm đổi số liệu → gameplay, thuần thẩm mỹ → `juice` (PORTABILITY §5) |
 | §3b Bảng Animation & FX (FX-xx) | `view/*` + sự kiện | mỗi FX-xx: sự kiện kích hoạt, thời lượng, easing từ số đo; ghi mã FX-xx trong comment |
 | Bố cục level (thứ tự vật cản, cổng, boss) | `Data/level.json` | từ timeline: `z = tốc độ × (t − t0)`; ghi bảng quy đổi vào README |
 | Điều kiện thắng/thua, delay UI | `GameController` + `config` | số từ spec (ví dụ 0.4 s) |
 | `NOT_OBSERVED`, `GAP`, `INF` | README mục "Chưa có dữ liệu" | giữ nguyên nhãn; chỉ lấp bằng giá trị `INF` có ghi rõ và có thể đổi |
-| Danh sách asset (bảng binding hoặc MANIFEST nếu có) | `GameConfig.sprites` | khoá → đường dẫn PNG; đổi asset không sửa code |
+| Danh sách asset (`ASSETS/MANIFEST.tsv`, hoặc bảng binding) | `GameConfig.sprites` | cột `dest` = khoá/đường dẫn PNG; cột `element` (mã `E##` của spec §1) nối sprite với phần tử; dòng `dest = (code)` = phần tử dựng bằng code có chủ đích; phần tử spec không có trong MANIFEST = `GAP`; đổi asset không sửa code |
 
 ## 2. Nhãn nguồn cho từng con số
 

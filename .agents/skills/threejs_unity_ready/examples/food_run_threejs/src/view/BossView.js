@@ -27,6 +27,8 @@ export class BossView {
     this.squash = 1; this.dead = false; this.deadT = 0; this.state = 'smile';
     bus.on('boss:state', (e) => this.setState(e.state));
     bus.on('boss:count', (e) => { this.hp = e.count; });
+    this.hitT = 1; this.shownHp = this.game.level.boss.count;
+    bus.on('boss:hit', () => { this.hitT = 0; });
     bus.on('reset', () => this.onReset());
     this.hp = this.game.level.boss.count;
   }
@@ -34,7 +36,7 @@ export class BossView {
   get boss() { return this.game.level.boss; } // levels differ (position, hp), and reset() re-creates the object
 
   onReset() {
-    this.dead = false; this.deadT = 0; this.squash = 1; this.state = 'smile'; this.hp = this.game.level.boss.count;
+    this.dead = false; this.deadT = 0; this.squash = 1; this.state = 'smile'; this.hp = this.game.level.boss.count; this.shownHp = this.hp;
     this.shownCount = 20; this.targetCount = 20; this.big.material = this.mats.smile; this.big.visible = true;
   }
 
@@ -68,15 +70,19 @@ export class BossView {
       this.squash += (target - this.squash) * Math.min(1, dt * 14);
     }
     const aspect = 214 / 240;
-    this.big.scale.set(bigH * aspect * (1 + (1 - this.squash) * 0.45), bigH * this.squash, 1);
-    setThree(this.big, 0, 0, bz);
+    // hit reaction: a quick squeeze (wider, shorter) and a little shake each time a wave of units slams into the apple
+    let hk = 0;
+    if (this.hitT < 1) { this.hitT = Math.min(1, this.hitT + dt / 0.16); hk = Math.sin(Math.PI * this.hitT); }
+    this.big.scale.set(bigH * aspect * (1 + (1 - this.squash) * 0.45) * (1 + 0.09 * hk), bigH * this.squash * (1 - 0.1 * hk), 1);
+    setThree(this.big, hk * 0.06 * (this.hitT < 0.5 ? 1 : -1), 0, bz + 0.25 * hk);
     // cluster
     const mh = 0.8;
     for (const s of this.minis) { s.scale.set(mh * 0.85, mh, 1); setThree(s, s.userData.ox, 0, bz + s.userData.oz); }
     // badge
     if (!this.dead) {
       this.badge.visible = true;
-      const txt = String(Math.max(0, Math.round(this.state === 'panic' ? this.hp : this.shownCount)));
+      this.shownHp += (this.hp - this.shownHp) * Math.min(1, dt * 10); if (Math.abs(this.hp - this.shownHp) < 0.5) this.shownHp = this.hp; // follows the units that land
+      const txt = String(Math.max(0, Math.round(this.state === 'panic' ? this.shownHp : this.shownCount)));
       if (txt !== this.badgeText) { this.labels.setSpriteTexture(this.badge, this.labels.badge(txt, C.enemyRed), near ? 0.9 : 0.7); this.badgeText = txt; }
       setThree(this.badge, 0, near ? bigH * this.squash + 0.7 : 1.45, bz);
     }

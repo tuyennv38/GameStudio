@@ -79,8 +79,9 @@ export class WorldView {
     this.stage = stage; this.assets = assets; this.labels = labels; this.level = level; this.bus = bus;
     this.root = new THREE.Group(); stage.scene.add(this.root);
     this.gateViews = []; this.sawViews = [];
-    this.build();
-    bus.on('level:loaded', (e) => this.rebuild(e.level));
+    this.build(); this.built = true;
+    bus.on('level:loaded', (e) => { this.level = e.level; }); // the rebuild follows on 'level:varied' (reset runs right after loading)
+    bus.on('level:varied', (e) => { if (this.built) this.rebuild(e.level); }); // new gate / barrier numbers for this attempt
     bus.on('gate:applied', (e) => { const gv = this.gateViews[e.gate.index]; if (gv) gv[e.side].visible = false; });
     bus.on('reset', () => this.onReset());
     bus.on('pad:bounce', () => { for (const p of this.pads) p.t = 0; });

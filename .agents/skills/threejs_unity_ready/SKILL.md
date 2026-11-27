@@ -7,14 +7,15 @@ argument-hint: "SPEC=<kịch bản> ASSETS=<thư mục asset> OUT=<thư mục đ
 # threejs_unity_ready: kịch bản + asset → prototype three.js (sẵn sàng port Unity)
 
 `<skill>` = thư mục chứa file này; `references/`, `template/`, `examples/`, `scripts/` tính từ đó. Quy tắc chung: `AGENTS.md`.
-Phạm vi: chỉ dựng và kiểm bản three.js. Port sang Unity là việc riêng, làm sau; skill này chỉ bảo đảm kiến trúc để việc đó dễ.
+Phạm vi: chỉ dựng và kiểm bản three.js. Port sang Unity là skill riêng `unity_port_from_threejs` (đọc `UNITY_PORTING.md` + trace do skill này để lại); skill này chỉ bảo đảm kiến trúc để việc đó dễ.
+**Đọc `references/PORTABILITY.md` trước khi viết code**: nó gom đủ quy tắc tổ chức code để export Unity dễ nhất và hợp đồng bàn giao.
 
 ## Đầu vào: lấy từ prompt, không giả định cấu trúc thư mục
 
 | Biến | Là gì |
 |---|---|
 | `SPEC` | kịch bản của Game Designer (`gameplay_spec`; tuỳ chọn checklist, ảnh tham chiếu, thông số video, bảng binding) |
-| `ASSETS` | thư mục asset đã gom (PNG; nên có bảng nguồn/MANIFEST) |
+| `ASSETS` | thư mục asset đã gom (PNG + `MANIFEST.tsv`: cột `dest`, `element` = mã `E##` của spec; xem `references/SPEC_TO_CODE.md`) |
 | `OUT` | thư mục đặt project three.js sẽ tạo |
 | `NAME` | tên game PascalCase (tên thư mục asset) |
 
@@ -29,6 +30,9 @@ Thiếu biến nào thì hỏi một lần (kèm gợi ý), không đoán từ t
 5. Hệ trục như Unity (x phải, y lên, z tiến); chỉ `Coords.js` lật z khi vẽ.
 6. Vẽ unlit, nhân vật là sprite billboard, HUD neo theo % (`place({x,y,w})`).
 7. Asset-first: chỉ dùng PNG trong `ASSETS` (khai báo ở `GameConfig.sprites`); thiếu thì dựng bằng code và ghi `GAP`.
+8. Input kéo thả **tương đối** (nhấn giữ không kéo thì nhóm đứng yên) + `reset()/sync()` + độ nhạy chỉnh được; không ánh xạ vị trí chạm tuyệt đối.
+9. Phân loại hiệu ứng: đổi số lượng/vị trí va chạm/thắng-thua → gameplay (vào trace); thuần thẩm mỹ → view-only trong `GameConfig.juice`.
+10. Sẵn sàng hiệu năng: không tạo object/texture theo từng phần tử hay từng số; mảng tạm dùng lại; mọi sort có tie-break.
 
 ## Quy trình
 
@@ -37,7 +41,8 @@ Thiếu biến nào thì hỏi một lần (kèm gợi ý), không đoán từ t
 3. **Gameplay thuần:** `LevelModel` + `GameController` (+ model nhỏ), mỗi hệ thống một phương thức, phát sự kiện; viết `AutopilotInput`.
 4. **Mô phỏng:** `npm run test:sim` (tạo `tools/trace_seed1.txt`; chạy 2 lần phải giống hệt), `npm run check:layers`; đối chiếu các mốc số liệu của spec.
 5. **View + HUD** theo bảng Animation & FX của spec; **kiểm bằng trình duyệt** (`references/VERIFY.md`).
-6. **Tài liệu:** điền `README.md` (luồng chơi, GAP, chưa xác minh), `UNITY_PORTING.md` (bảng file → thành phần Unity, hợp đồng sự kiện) và `docs/EVENTS.md` (từ template); rồi dừng và báo cáo.
+6. **Tài liệu:** điền `README.md` (luồng chơi, GAP, chưa xác minh), `docs/EVENTS.md` và `UNITY_PORTING.md` đủ các mục A–I (`references/PORTABILITY.md` §8; mục H ghi commit hiện tại để lần port sau chỉ cần `git diff`); chạy checklist §9; rồi dừng và báo cáo.
+7. **Sửa/bổ sung về sau:** mỗi thay đổi gameplay → chạy lại `test:sim` (mọi level), cập nhật `UNITY_PORTING.md` mục H/G, commit sạch. Muốn đưa sang Unity thì gọi skill `unity_port_from_threejs` (không tự port trong skill này).
 
 ## Báo cáo (≤ 15 dòng)
 

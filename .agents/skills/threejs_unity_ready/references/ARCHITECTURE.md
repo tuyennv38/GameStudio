@@ -65,9 +65,16 @@ Dữ liệu trong `LevelModel` (kèm cờ), phương thức kiểm trong control
 | Chuỗi thắng theo mốc | cờ `once(k, cond, fn)` trong state kết thúc |
 | Tấm chắn vỡ đôi | hai nửa UV 0–0.5/0.5–1, bay ra và mờ dần |
 | Nhiều level | `levels[]` + `loadLevel(i)/nextLevel()`, sự kiện `level:loaded` để view dựng lại; thông số theo level (`maxCount`, `boss.perTick`) nằm trong JSON |
+| Nhóm bay qua khe/bệ nhảy | trạng thái theo nhóm cho từng khe (`null→air→done` / `missed`); độ cao là hàm của z nhóm |
+| Ép sát tường | `Crowd.update(dt, groupX)`: ô vượt tường bị đưa vào tường và trượt về phía trước (`wallSpread`) |
+| Đội đông | khối lấp kín làn rồi dàn dọc; cỡ đơn vị có sàn theo level |
+| Kéo thả | tương đối + `reset/sync` + hệ số độ nhạy (xem PORTABILITY.md §4) |
 | Hàng nghìn đơn vị | một `InstancedMesh` ghi lại mỗi khung hình theo thứ tự xa→gần, alpha theo instance (`onBeforeCompile`), trần `maxCount`; không tạo object cho từng đơn vị |
 
 ## 7. Bẫy đã gặp
+
+Bản tổng hợp đầy đủ + checklist "sẵn sàng port": `PORTABILITY.md`.
+
 
 - Vite tải lại trang khi sửa file: mất trạng thái tua; chụp xong mới sửa.
 - Khi sửa file bằng script có chuỗi chứa `\n`, kiểm lại file (dễ ra xuống dòng thật trong chuỗi).

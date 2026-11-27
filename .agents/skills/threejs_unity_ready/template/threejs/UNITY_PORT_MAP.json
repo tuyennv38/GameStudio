@@ -1,0 +1,15 @@
+{
+  "_comment": "Chỉ ghi tên KHÁC quy tắc ánh xạ chuẩn (unity_port_from_threejs/references/MAPPING.md). Kiểm bằng check_mapping.mjs.",
+  "classes": {},
+  "methods": {},
+  "ignoreMethods": [],
+  "events": {},
+  "config": {},
+  "ignoreConfig": [
+    "sprites.*",
+    "colors.*"
+  ],
+  "ignoreClasses": [
+    "DevBar"
+  ]
+}

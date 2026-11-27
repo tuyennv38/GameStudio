@@ -10,6 +10,7 @@ import { mulberry32 } from '../src/core/Rng.js';
 import { LEVEL_FILES } from '../src/config/Levels.js';
 import { writeFileSync } from 'node:fs';
 
+const cfg = process.argv.includes('--fixed') ? { ...GameConfig, difficulty: { ...GameConfig.difficulty, randomize: false } } : GameConfig; // --fixed: the numbers of the level files (parity traces)
 const dodge = !process.argv.includes('--nododge');
 const lvArg = process.argv.indexOf('--level');
 const lvIdx = lvArg > 0 ? Number(process.argv[lvArg + 1]) - 1 : 0; // 1-based on the command line
@@ -20,7 +21,7 @@ const seedArg = process.argv.indexOf('--seed');
 const seed = seedArg > 0 ? Number(process.argv[seedArg + 1]) : null;
 const traceArg = process.argv.indexOf('--trace');
 const tracePath = traceArg > 0 ? process.argv[traceArg + 1] : null;
-const game = new GameController({ config: GameConfig, level, bus, input, rng: seed !== null ? mulberry32(seed) : Math.random });
+const game = new GameController({ config: cfg, level, bus, input, rng: seed !== null ? mulberry32(seed) : Math.random });
 const ap = new AutopilotInput(game, { dodge });
 game.input = ap;
 

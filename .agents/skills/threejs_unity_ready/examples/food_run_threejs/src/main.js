@@ -18,6 +18,7 @@ import { mountDevBar } from './dev/DevBar.js';
 async function main() {
   const params = new URL(location.href).searchParams;
   const autoplay = params.get('autoplay') === '1';
+  const stressN = Number(params.get('stress')) || 0; // ?stress=3000: start with that many units (performance check, unit size rules unchanged)
   const stageEl = document.getElementById('stage');
 
   const assets = new Assets();
@@ -36,22 +37,46 @@ async function main() {
   const stage = new Stage(stageEl, document.getElementById('gl'));
   const fx = new FxSystem({ stage, assets, bus });
   const world = new WorldView({ stage, assets, labels, level, bus });
-  const crowd = new CrowdView({ stage, assets, labels, game, bus });
+  const crowd = new CrowdView({ stage, assets, labels, game, bus, fx });
   const boss = new BossView({ stage, assets, labels, game, bus, fx });
   const hud = new Hud({ root: document.getElementById('ui'), assets, font, labels, game, bus });
   void hud;
 
-  bus.on('gate:applied', (e) => fx.dust(game.x, game.crowd.unitSize() * 0.5, game.z, game.crowd.formationRadius(e.before), game.crowd.formationRadius(e.after))); // flash over the crowd        // FX-03 dust
+  // gate: foam cloud over the middle of the pack (the part of a very long pack that is in view)
+  bus.on('gate:applied', (e) => {
+    if (!GameConfig.juice.foam.on) { fx.dust(game.x, game.crowd.unitSize() * 0.5, game.z, Math.min(5, game.crowd.formationRadius(e.before)), Math.min(5, game.crowd.formationRadius(e.after))); return; }
+    const us = game.crowd.units; let sx = 0, sz = 0, mnz = 1e9, mxz = -1e9;
+    for (const u of us) { sx += u.tx; sz += u.tz; if (u.tz < mnz) mnz = u.tz; if (u.tz > mxz) mxz = u.tz; }
+    const n = Math.max(1, us.length); const cx = game.x + game.crowd.cx + sx / n; let cz = game.z + sz / n;
+    let r1 = 0; for (const u of us) r1 = Math.max(r1, Math.hypot(u.tx - sx / n, u.tz - sz / n));
+    let r0 = Math.sqrt(Math.max(1, e.before) / Math.max(1, e.after)) * r1;
+    if (mxz - mnz > 9) { cz = game.z - 2.5; r1 = Math.min(r1, 3.2); r0 = Math.min(r0, 2.6); }   // huge pack: the cloud sits on the part in view
+    fx.foam(cx, game.crowd.unitSize() * 0.55, cz, r0 + game.crowd.unitSize() * 0.5, r1 + game.crowd.unitSize() * 0.5);
+  });
   bus.on('win:finish', () => stage.startDolly(GameConfig.win.dollyDuration)); // FX-11
-  bus.on('reset', () => { stage.resetDolly(); stage.update(0, 0, true); });
+  bus.on('reset', () => { stage.resetDolly(); stage.camScale = game.level.cameraScale; stage.update(0, 0, true); });
 
-  stage.update(0, game.z, true);
+  if (stressN > 0) {
+    const li = Number(params.get('level')) ? Number(params.get('level')) - 1 : game.levels.length - 1; // default: the big-crowd level (its unit-size rule stays untouched)
+    if (li > 0) game.loadLevel(li);
+    game.level.maxCount = Math.max(game.level.maxCount, stressN);
+    game.fixedSizeT = 1; game.crowd.setSizeProgress(1); // stress tests use the final size from the start
+    game.crowd.add(stressN - game.crowd.count, { burst: false });
+    game.bus.emit('count', { count: game.crowd.count });
+  }
+  stage.camScale = game.level.cameraScale; stage.update(0, game.z, true);
   document.getElementById('loading').remove();
+  const perf = (window.__perf = { fps: 0, frames: 0, t0: performance.now(), worst: 0, units: 0 });
+  const fpsEl = document.createElement('span'); fpsEl.id = 'fps'; fpsEl.style.cssText = 'margin-left:8px;opacity:.8'; document.getElementById('devbar').appendChild(fpsEl);
 
   let last = performance.now();
   function frame(now) {
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const raw = now - last;
+    const dt = Math.min(0.05, raw / 1000); last = now;
+    perf.frames++; perf.worst = Math.max(perf.worst, raw);
+    if (now - perf.t0 >= 500) { perf.fps = Math.round((perf.frames * 1000) / (now - perf.t0)); perf.units = game.crowd.count; fpsEl.textContent = perf.fps + ' fps | ' + perf.units + ' units'; perf.frames = 0; perf.t0 = now; }
     game.tick(dt);
+    stage.camScale = game.level.cameraScale;
     stage.update(dt, game.z);
     world.update(dt, game);
     crowd.update(dt);
@@ -63,9 +88,9 @@ async function main() {
   requestAnimationFrame(frame);
 
   // debug/QA hook: read-only inspection from the console / tests
-  window.__game = game; window.__stage = stage; window.__bus = bus;
+  window.__game = game; window.__stage = stage; window.__bus = bus; window.__crowdView = crowd;
   // QA: advance exactly one frame of the whole game (dev only)
-  window.__step = (dt) => { game.tick(dt); stage.update(dt, game.z); world.update(dt, game); crowd.update(dt); boss.update(dt); fx.update(dt); stage.render(); };
+  window.__step = (dt) => { game.tick(dt); stage.camScale = game.level.cameraScale; stage.update(dt, game.z); world.update(dt, game); crowd.update(dt); boss.update(dt); fx.update(dt); stage.render(); };
 }
 
 main().catch((e) => { console.error(e); const l = document.getElementById('loading'); if (l) l.textContent = 'Error: ' + e.message; });
