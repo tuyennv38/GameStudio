@@ -8,20 +8,40 @@ namespace FoodRun
         // run
         public const double RunSpeed = 10;
         public const double ClampMargin = 0.25;
-        public const double FollowSmooth = 0.10;
+        public const double FollowSmooth = 0.087; // 0.10 s before; ~15% faster sideways follow
 
         // crowd
         public const double UnitSizeMax = 1.5;
-        public const double UnitSizeMin = 0.28;
+        public const double UnitSizeMin = 0.12; // level 2 packs up to 2000 units into the road width
         public const double UnitSizeShrink = 0.32;
-        public const double Packing = 1.0;
+        public const double Packing = 0.85;        // hex lattice pitch in unit sizes (<1: neighbours overlap ~15%, like the video)
+        public const double RowDz = 0.9;           // lattice row spacing along z (unit sizes)
+        public const double WallMargin = 0.1;      // units keep this far from the road edge (plus half their size)
+        public const double WallSpread = 0.9;      // pushed against a wall, a unit slides forward by this much per metre it would have gone past the wall
+        public const double DepthStretch = 1.0;    // >1 elongates the pack along z, <1 flattens it
         public const double Spacing = 0.62;
         public const double DepthSquash = 0.8;
         public const double EaseRate = 9;
         public const double UnitRadiusScale = 0.25;
-        public const double BloomStagger = 0.14;
-        public const double BloomRate = 5.5;
-        public const double BloomTime = 0.6;
+        // gate bloom: newcomers are born at the centre and spill out fast; units already there are pushed out just as fast
+        public const double BloomStagger = 0.03;
+        public const double BloomRate = 22;
+        public const double BloomTime = 0.3;
+        public const double PushRate = 20;
+        public const double PushTime = 0.3;
+        public const double SpawnFade = 0.125;     // alpha / pop-in of a newborn (s)
+
+        // game-feel polish (view only, INF; 0 = plain video look)
+        public const double JuiceRipple = 0.05;        // s: newborns pop in from the centre outwards
+        public const double JuicePopOvershoot = 2.0;   // easeOutBack strength of the newborn pop
+        public const double JuiceBadgePunch = 0.4;     // count badge scale punch when the number changes
+        public const double JuiceBadgePunchTime = 0.2; // s
+        public const double JuiceFlashGlow = 0.55;     // extra soft additive glow under the white flash
+
+        // pointer / finger sensitivity: how far the group moves for a given drag (1 = a full-screen drag crosses the whole road).
+        // The two corner buttons step through 0.5 .. 3.0 in steps of 0.1; the choice is remembered (PlayerPrefs).
+        public const int SensLevels = 26; public const double SensMin = 0.5, SensStep = 0.1; public const int SensDefaultIndex = 5;
+        public const string SensPrefKey = "foodrun.sensitivity.v2";
 
         // saw
         public const double SawTick = 0.125;
@@ -53,11 +73,11 @@ namespace FoodRun
         public const string EnemyRed = "#d4231f";
         public const string GateGlass = "#5fe0e0";
         public const string GearTint = "#9fd2ff";
-        public const string RoadStripe = "#cde6fb";
+        public const string RoadStripe = "#f2f9ff";
         public const string SkyTop = "#1f63d6";
         public const string SkyBottom = "#4a9af0";
-        public const string Fog = "#d6ecff";
-        public const string Pillar = "#243a8c";
+        public const string Fog = "#f4faff";
+        public const string Pillar = "#a8cdff";
         public const string CoinRed = "#e8352b";
         public const string Gauge = "#7bd62b";
 

@@ -17,6 +17,12 @@ namespace FoodRun
             R = new float[w * h]; G = new float[w * h]; B = new float[w * h]; A = new float[w * h];
         }
 
+        // overwrite this canvas with another one of the same size (cheap way to restore a pre-rendered static layer)
+        public void CopyFrom(Painter src)
+        {
+            int n = W * H; Array.Copy(src.R, R, n); Array.Copy(src.G, G, n); Array.Copy(src.B, B, n); Array.Copy(src.A, A, n);
+        }
+
         public void Clear(Color c) { for (int i = 0; i < W * H; i++) { R[i] = c.r; G[i] = c.g; B[i] = c.b; A[i] = c.a; } }
 
         // source-over of colour c with coverage a at pixel index i
@@ -146,9 +152,10 @@ namespace FoodRun
         }
 
         // upload the pixels into an existing RGBA32 texture of the same size (used for the per-frame gauge)
+        private Color32[] _px; // reused upload buffer (the gauge is rewritten every frame of its animation)
         public void WriteTo(Texture2D tex, bool mips = false)
         {
-            var px = new Color32[W * H];
+            var px = _px ?? (_px = new Color32[W * H]);
             for (int y = 0; y < H; y++)
                 for (int x = 0; x < W; x++)
                 {
@@ -165,19 +172,36 @@ namespace FoodRun
             Vector2 e0 = new Vector2(cx + radius * Mathf.Cos(a0), cy + radius * Mathf.Sin(a0)), e1 = new Vector2(cx + radius * Mathf.Cos(a1), cy + radius * Mathf.Sin(a1));
             int x0 = Math.Max(0, (int)(cx - radius - half) - 1), x1 = Math.Min(W - 1, (int)(cx + radius + half) + 1);
             int y0 = Math.Max(0, (int)(cy - radius - half) - 1), y1 = Math.Min(H - 1, (int)(cy + radius + half) + 1);
+            // every pixel that can be touched (band and the round caps, which sit inside the band's radius range) lies in the
+            // annulus radius +- (half + 1): walk each row only over that annulus instead of the whole bounding box
+            float ro = radius + half + 1f, ri = radius - half - 1f;
             for (int y = y0; y <= y1; y++)
-                for (int x = x0; x <= x1; x++)
+            {
+                float rdy = y + 0.5f - cy; if (Mathf.Abs(rdy) > ro) continue;
+                float xo = Mathf.Sqrt(ro * ro - rdy * rdy);
+                int xs = Math.Max(x0, (int)Math.Floor(cx - xo) - 1), xe = Math.Min(x1, (int)Math.Ceiling(cx + xo) + 1);
+                float xi = ri > 0f && Mathf.Abs(rdy) < ri ? Mathf.Sqrt(ri * ri - rdy * rdy) - 1.5f : -1f; // hole in the middle of the ring
+                for (int x = xs; x <= xe; x++)
                 {
+                    if (xi > 0f && Mathf.Abs(x + 0.5f - cx) < xi) { x = (int)Math.Ceiling(cx + xi) - 1; continue; }
                     float px = x + 0.5f, py = y + 0.5f, dx = px - cx, dy = py - cy;
-                    float d = Mathf.Sqrt(dx * dx + dy * dy), ang = Mathf.Atan2(dy, dx); if (ang < 0) ang += Mathf.PI * 2f;
+                    float d = Mathf.Sqrt(dx * dx + dy * dy);
+                    float e0x = px - e0.x, e0y = py - e0.y, e1x = px - e1.x, e1y = py - e1.y;
+                    float capD2 = Mathf.Min(e0x * e0x + e0y * e0y, e1x * e1x + e1y * e1y), reach = half + 1f;
+                    // early out: most pixels of the bounding box are far from both the band and the round caps (no atan2 for them)
+                    if (Mathf.Abs(d - radius) > reach && capD2 > reach * reach) continue;
                     float cov = 0f;
-                    if (ang >= a0 && ang <= a1) cov = Mathf.Clamp01(half - Mathf.Abs(d - radius) + 0.5f);
-                    float capD = Mathf.Min(Vector2.Distance(new Vector2(px, py), e0), Vector2.Distance(new Vector2(px, py), e1));
-                    cov = Mathf.Max(cov, Mathf.Clamp01(half - capD + 0.5f));
+                    if (Mathf.Abs(d - radius) <= reach)
+                    {
+                        float ang = Mathf.Atan2(dy, dx); if (ang < 0) ang += Mathf.PI * 2f;
+                        if (ang >= a0 && ang <= a1) cov = Mathf.Clamp01(half - Mathf.Abs(d - radius) + 0.5f);
+                    }
+                    cov = Mathf.Max(cov, Mathf.Clamp01(half - Mathf.Sqrt(capD2) + 0.5f));
                     if (cov > 0f) Over(y * W + x, c, cov);
                 }
+            }
         }
 
-        private static byte To8(float v) { return (byte)Mathf.Clamp(Mathf.RoundToInt(v * 255f), 0, 255); }
+        private static byte To8(float v) { int i = (int)(v * 255f + 0.5f); return (byte)(i < 0 ? 0 : i > 255 ? 255 : i); }
     }
 }

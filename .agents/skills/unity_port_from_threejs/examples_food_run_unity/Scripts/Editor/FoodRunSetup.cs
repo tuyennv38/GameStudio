@@ -53,7 +53,7 @@ namespace FoodRun.EditorTools
         private const string Art = "Assets/FoodRun/Art";
 
         [MenuItem("FoodRun/Run Parity Test")]
-        public static void ParityMenu() { Debug.Log(ParityTest.Run()); }
+        public static void ParityMenu() { Debug.Log(ParityTest.Run(1)); Debug.Log(ParityTest.Run(2)); }
 
         [MenuItem("FoodRun/Setup Project")]
         public static void Setup()
@@ -118,6 +118,7 @@ namespace FoodRun.EditorTools
                 table.Keys.Add(p.Substring(Art.Length + 1).Replace(".png", "")); table.Sprites.Add(sp);
             }
             table.LevelJson = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/FoodRun/Data/level_m01.json");
+            table.MoreLevels = new List<TextAsset> { AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/FoodRun/Data/level_m02.json") };
             EditorUtility.SetDirty(table);
             return table;
         }

@@ -42,17 +42,19 @@ namespace FoodRun
             if (urp != null) { urp.renderPostProcessing = false; urp.antialiasing = UnityEngine.Rendering.Universal.AntialiasingMode.None; }
 
             var ev = new GameEvents();
-            var level = new LevelModel(Assets.LevelJson.text);
+            var levels = new System.Collections.Generic.List<LevelModel> { new LevelModel(Assets.LevelJson.text) }; // played in order; NEXT LEVEL cycles
+            foreach (var extra in Assets.MoreLevels) if (extra != null) levels.Add(new LevelModel(extra.text));
+            var level = levels[0];
             var pointer = new PointerInput();
             var rng = new Rng(Seed >= 0 ? Seed : System.Environment.TickCount);
-            Game = new GameController(level, ev, pointer, rng);
+            Game = new GameController(levels, ev, pointer, rng);
             if (Autoplay) Game.Input = new AutopilotInput(Game);
 
             var font = new BitmapFont(Assets);
             var labels = new Labels(Assets, font);
             _cam = new StageCam(cam);
             var root = new GameObject("FoodRunScene").transform;
-            _fx = new FxSystem(root, Assets, ev);
+            _fx = new FxSystem(root, Assets, ev); _fx.Prewarm(64);
             _world = new WorldView(root, Assets, labels, level, ev);
             _crowd = new CrowdView(root, Assets, labels, Game, ev);
             _boss = new BossView(root, Assets, labels, Game, ev, _fx);
@@ -60,7 +62,7 @@ namespace FoodRun
             pointer.IsOverButton = _hud.IsOverButton;
             if (ShowFps) FpsCounter.Create(cam);
 
-            ev.GateApplied += e => _fx.Dust((float)Game.X, 0.9f, (float)Game.Z + 0.3f);   // FX-03 dust
+            ev.GateApplied += e => _fx.Dust((float)Game.X, (float)Game.Crowd.UnitSize() * 0.5f, (float)Game.Z, (float)Game.Crowd.FormationRadius(e.Before), (float)Game.Crowd.FormationRadius(e.After)); // FX-03 flash over the crowd
             ev.WinFinish += () => _cam.StartDolly((float)GameConfig.DollyDuration);         // FX-11
             ev.Reset += () => { _cam.ResetDolly(); _cam.UpdateCam(0, 0, true); };
             _cam.UpdateCam(0, (float)Game.Z, true);
@@ -101,6 +103,17 @@ namespace FoodRun
             try { Game.Tick(dt); where = "cam"; _cam.UpdateCam(dt, (float)Game.Z); where = "world"; _world.Tick(dt, Game); where = "crowd"; _crowd.Tick(dt); where = "boss"; _boss.Tick(dt); where = "fx"; _fx.Tick(dt); where = "hud"; _hud.Tick(dt); }
             catch (System.Exception e) { return where + ": " + e.Message + " | " + e.StackTrace; }
             return null;
+        }
+        // dev: one frame with per-subsystem timings (ms[0..4]) and managed allocation in bytes (ms[5..9]);
+        // order: 0=gameplay, 1=camera+world, 2=crowd view, 3=boss+fx, 4=hud. For perf work via MCP.
+        public void DebugStepTimed(float dt, double[] ms)
+        {
+            var sw = System.Diagnostics.Stopwatch.StartNew(); long m = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong(); long m1;
+            Game.Tick(dt); ms[0] = sw.Elapsed.TotalMilliseconds; m1 = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong(); ms[5] = m1 - m; m = m1; sw.Restart();
+            _cam.UpdateCam(dt, (float)Game.Z); _world.Tick(dt, Game); ms[1] = sw.Elapsed.TotalMilliseconds; m1 = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong(); ms[6] = m1 - m; m = m1; sw.Restart();
+            _crowd.Tick(dt); ms[2] = sw.Elapsed.TotalMilliseconds; m1 = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong(); ms[7] = m1 - m; m = m1; sw.Restart();
+            _boss.Tick(dt); _fx.Tick(dt); ms[3] = sw.Elapsed.TotalMilliseconds; m1 = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong(); ms[8] = m1 - m; m = m1; sw.Restart();
+            _hud.Tick(dt); ms[4] = sw.Elapsed.TotalMilliseconds; m1 = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong(); ms[9] = m1 - m;
         }
         public void DebugSettle(float seconds) { for (float t = 0; t < seconds; t += 1f / 60f) StepFrame(1f / 60f, false); }
         public void DebugRunFor(float seconds) { bool was = Frozen; Frozen = false; for (float t = 0; t < seconds; t += 1f / 60f) StepFrame(1f / 60f, true); Frozen = was; }

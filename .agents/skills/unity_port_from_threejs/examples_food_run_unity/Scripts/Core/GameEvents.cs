@@ -6,6 +6,7 @@ namespace FoodRun
     public sealed class GameEvents
     {
         public event Action Reset;
+        public event Action<int, LevelModel> LevelLoaded;               // index, level (views rebuild)
         public event Action<string> State;                              // Idle|Running|Fighting|Finished|Win|Lose
         public event Action<int> Count;
         public event Action<GateAppliedArgs> GateApplied;
@@ -24,6 +25,7 @@ namespace FoodRun
         public event Action ResultLose;
 
         public void EmitReset() { Reset?.Invoke(); }
+        public void EmitLevelLoaded(int i, LevelModel l) { LevelLoaded?.Invoke(i, l); }
         public void EmitState(string s) { State?.Invoke(s); }
         public void EmitCount(int n) { Count?.Invoke(n); }
         public void EmitGateApplied(GateAppliedArgs a) { GateApplied?.Invoke(a); }

@@ -9,15 +9,15 @@ namespace FoodRun
     public sealed class BossView
     {
         private readonly Transform _root, _clusterRoot; private readonly Labels _labels; private readonly GameController _game; private readonly FxSystem _fx;
-        private readonly BossModel _boss;
+        private BossModel _boss { get { return _game.Level.Boss; } } // levels differ (position, hp) and Reset() re-creates the object
         private readonly Sprite _smile, _angry, _panic;
         private readonly SpriteRenderer _big, _badge; private readonly List<KeyValuePair<SpriteRenderer, Vector2>> _minis = new List<KeyValuePair<SpriteRenderer, Vector2>>();
-        private string _badgeText = ""; private float _shown = 20f, _target = 20f;
+        private Labels.LiveBadge _live; private int _badgeVal = -1; private float _shown = 20f, _target = 20f;
         private float _squash = 1f, _deadT; private bool _dead, _shattered; private string _state = "smile"; private int _hp;
 
         public BossView(Transform parent, FoodRunAssets assets, Labels labels, GameController game, GameEvents ev, FxSystem fx)
         {
-            _labels = labels; _game = game; _fx = fx; _boss = game.Level.Boss;
+            _labels = labels; _game = game; _fx = fx;
             _root = new GameObject("Boss").transform; _root.SetParent(parent, false);
             _smile = assets.Get(GameConfig.SprBossSmile); _angry = assets.Get(GameConfig.SprBossAngry); _panic = assets.Get(GameConfig.SprBossPanic);
             var mat = Mats.Make(null, Color.white, true);
@@ -27,7 +27,8 @@ namespace FoodRun
             float[,] off = { { 0, 0 }, { -0.55f, 0.25f }, { 0.55f, 0.25f }, { -0.3f, -0.35f }, { 0.3f, -0.35f }, { -0.9f, -0.2f }, { 0.9f, -0.2f } };
             for (int i = 0; i < 7; i++) _minis.Add(new KeyValuePair<SpriteRenderer, Vector2>(NewSprite("Mini" + i, _smile, mat, _clusterRoot), new Vector2(off[i, 0], off[i, 1])));
             var badgeMat = Mats.Make(null, Color.white, true, 3100, false);
-            _badge = labels.MakeSprite(_root, "BossBadge", labels.Badge("20", GameConfig.EnemyRed), 0.9f, badgeMat);
+            _live = labels.MakeLiveBadge(GameConfig.EnemyRed);
+            _badge = labels.MakeSprite(_root, "BossBadge", _live.Set("20"), 0.9f, badgeMat);
             _hp = _boss.Count;
             ev.BossState += SetState; ev.BossCount += (c, m) => { _hp = c; }; ev.Reset += OnReset;
         }
@@ -87,8 +88,8 @@ namespace FoodRun
             {
                 _badge.gameObject.SetActive(true);
                 double v = _state == "panic" ? _hp : _shown;
-                string txt = Math.Max(0, (int)Math.Floor(v + 0.5)).ToString();
-                if (txt != _badgeText) { _labels.SetEntry(_badge, _labels.Badge(txt, GameConfig.EnemyRed), near ? 0.9f : 0.7f); _badgeText = txt; }
+                int shown = Math.Max(0, (int)Math.Floor(v + 0.5));
+                if (shown != _badgeVal) { _badgeVal = shown; _labels.SetEntry(_badge, _live.Set(shown.ToString()), near ? 0.9f : 0.7f); } // redrawn in place
                 _badge.transform.position = new Vector3(0, near ? bigH * _squash + 0.7f : 1.45f, bz);
             }
         }

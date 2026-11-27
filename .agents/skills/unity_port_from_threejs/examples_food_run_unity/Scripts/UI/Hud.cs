@@ -14,11 +14,14 @@ namespace FoodRun
 
         private readonly FoodRunAssets _assets; private readonly BitmapFont _font; private readonly Labels _labels; private readonly GameController _game;
         private readonly RectTransform _canvasRt; private readonly Camera _cam; private readonly List<Placed> _placed = new List<Placed>();
+        private RawImage _sensMinus, _sensPlus, _sensLabel; private float _sensFlash; private int _sensHeld; private float _sensHoldT, _sensRepeatT; // -1 / +1 while a sensitivity button is held down
+        private readonly Dictionary<string, Texture2D> _sensTex = new Dictionary<string, Texture2D>();
         private RawImage _gear, _hint, _dim, _t1, _t2, _gaugeImg, _counterIcon, _counterNum, _coin, _nextBg, _tryBg;
         private RectTransform _win, _lose, _nextBtn, _tryBtn;
         private Texture2D _gaugeTex; private Painter _gaugePainter;
         private float _hintT, _clock;
-        private bool _winShown, _loseShown, _pressInsideTry;
+        private Texture2D _blank;
+        private bool _winShown, _loseShown, _pressInsideTry, _pressInsideNext;
         // coin tween (FX-15 fall, then fly to the counter)
         private float _coinT = -1, _coinDur; private Vector3 _coinFrom, _coinTo; private System.Func<float, float> _coinEase; private float _coinA0, _coinA1; private bool _coinHideAtEnd;
         private float _gaugeT0 = -1, _gaugeTarget; private float _numShowAt = -1; private int _coins;
@@ -69,7 +72,8 @@ namespace FoodRun
             var navy = Mats.Hex(GameConfig.Navy);
             // E01 gear, flat tint (canvas "source-in" tint of the PNG)
             var gearSprite = _assets.Get(GameConfig.SprGear);
-            _gear = PlacedRaw("Gear", _canvasRt, TintedTexture(gearSprite, Mats.Hex(GameConfig.GearTint)), 6.5f, 7.5f, 8f, Aspect(gearSprite.texture));
+            _gear = PlacedRaw("Gear", _canvasRt, TintedTexture(gearSprite, Mats.Hex(GameConfig.GearTint)), 6.5f, 15f, 8f, Aspect(gearSprite.texture));
+            BuildSensitivity();
             // E04 hint
             var hint = _assets.Get(GameConfig.SprDragHint).texture;
             _hint = PlacedRaw("DragHint", _canvasRt, hint, 55f, 89f, 60f, Aspect(hint));
@@ -97,6 +101,53 @@ namespace FoodRun
 
             // flying coin (red coin with "1")
             _coin = Raw("FlyingCoin", _canvasRt, _labels.BadgePainter("1", Mats.Hex(GameConfig.CoinRed)).ToTexture(false));
+        }
+
+        // Sensitivity buttons in the two top corners: "-" (left) lowers, "+" (right) raises how far the group moves per drag.
+        // They swallow the press (IsOverButton), so they never start a run or steer.
+        private Texture2D RoundButtonTexture(bool plus)
+        {
+            const int S = 128; var p = new Painter(S, S);
+            p.FillRoundRect(0, 0, S, S, S / 2f, Mats.Hex("#111111"));
+            p.FillRoundRect(5, 5, S - 10, S - 10, (S - 10) / 2f, Color.white);
+            p.FillRoundRect(11, 11, S - 22, S - 22, (S - 22) / 2f, Mats.Hex("#2b449a"));
+            p.FillRoundRect(31, 56, 66, 16, 8, Color.white);               // horizontal bar: "-" and "+"
+            if (plus) p.FillRoundRect(56, 31, 16, 66, 8, Color.white);     // vertical bar: only "+"
+            return p.ToTexture(false);
+        }
+
+        private void BuildSensitivity()
+        {
+            _sensMinus = PlacedRaw("SensMinus", _canvasRt, RoundButtonTexture(false), 8f, 6.2f, 11f, 1f);
+            _sensPlus = PlacedRaw("SensPlus", _canvasRt, RoundButtonTexture(true), 92f, 6.2f, 11f, 1f);
+            _sensLabel = PlacedRaw("SensLabel", _canvasRt, SensText(1.0), 50f, 6.2f, 11f, 2.4f);
+            RefreshSensitivity(false);
+        }
+
+        // "X1.1" label (the bitmap font has no multiplication sign); every value is rendered once and kept
+        private Texture2D SensText(double v)
+        {
+            string s = "X" + v.ToString("0.0#", System.Globalization.CultureInfo.InvariantCulture); Texture2D t;
+            if (!_sensTex.TryGetValue(s, out t)) { t = _font.Render(s, 60f, Color.white, Mats.Hex(GameConfig.Navy), 6f).ToTexture(false); _sensTex[s] = t; }
+            return t;
+        }
+
+        private void RefreshSensitivity(bool flash)
+        {
+            var pi = _game.Input as PointerInput;
+            double v = pi != null ? pi.Sensitivity : 1.0;
+            var tex = SensText(v); _sensLabel.texture = tex;
+            // keep the label's real aspect (a longer number is wider)
+            for (int i = 0; i < _placed.Count; i++) if (_placed[i].Rt == _sensLabel.rectTransform) { _placed[i].Aspect = Aspect(tex); _placed[i].W = 5f + 3.2f * (tex.width / (float)tex.height); }
+            _sensMinus.color = new Color(1, 1, 1, pi != null && pi.CanDecrease ? 1f : 0.4f);
+            _sensPlus.color = new Color(1, 1, 1, pi != null && pi.CanIncrease ? 1f : 0.4f);
+            if (flash) _sensFlash = 1f;
+        }
+
+        private void StepSensitivity(int dir)
+        {
+            var pi = _game.Input as PointerInput; if (pi == null) return; // the autopilot has no sensitivity
+            pi.StepSensitivity(dir); RefreshSensitivity(true);
         }
 
         // button = black rounded outline + stretched green button PNG + outlined label
@@ -165,6 +216,7 @@ namespace FoodRun
             _dim.gameObject.SetActive(false); _win.gameObject.SetActive(false); _lose.gameObject.SetActive(false); _coin.gameObject.SetActive(false);
             _winShown = _loseShown = false; _coinT = -1; _gaugeT0 = -1; _numShowAt = -1;
             DrawGauge(0f);
+            QueueWarm();
         }
 
         private void ShowLose() { _dim.gameObject.SetActive(true); _lose.gameObject.SetActive(true); _loseShown = true; }
@@ -179,8 +231,32 @@ namespace FoodRun
         private void StartCoin(Vector3 from, Vector3 to, float a0, float a1, float dur, System.Func<float, float> ease, bool hide)
         { _coinFrom = from; _coinTo = to; _coinA0 = a0; _coinA1 = a1; _coinDur = dur; _coinEase = ease; _coinT = 0; _coinHideAtEnd = hide; }
 
+        // text textures are cached and pre-rendered while the level is idle / just started (Warm), so the win card does not
+        // stall the frame it appears (rendering outlined text costs ~10-90 ms)
+        private readonly Dictionary<string, Texture2D> _textCache = new Dictionary<string, Texture2D>();
+        private readonly Queue<System.Action> _warm = new Queue<System.Action>();
+        private Texture2D Text(string text, float height, float outlinePx)
+        {
+            string key = text + "|" + height + "|" + outlinePx; Texture2D t;
+            if (!_textCache.TryGetValue(key, out t)) { t = _font.Render(text, height, Color.white, Mats.Hex(GameConfig.Navy), outlinePx).ToTexture(false); _textCache[key] = t; }
+            return t;
+        }
+        private void QueueWarm()
+        {
+            _warm.Clear();
+            string title = "Level " + _game.LevelNumber, coins = _game.Level.CoinsOnWin.ToString();
+            _warm.Enqueue(() => Text(title, 80f, 8f));
+            _warm.Enqueue(() => Text(coins, 80f, 7f));
+        }
+        private void TickWarm()
+        {
+            if (_warm.Count > 0 && !_winShown) _warm.Dequeue()();
+        }
+
         private void ShowWin(int coins, int gauge)
         {
+            // 'Level N' follows the level that was just completed
+            _t1.texture = Text("Level " + _game.LevelNumber, 80f, 8f);
             _dim.gameObject.SetActive(true); _win.gameObject.SetActive(true); _winShown = true; _coins = coins;
             // coin flies up to the counter in 220 ms (ease-in), number appears after 230 ms
             StartCoin(new Vector3(50f, 86f, 24f), new Vector3(50f, 69f, 9f), 1f, 1f, 0.22f, t => Bezier(0.42f, 0f, 1f, 1f, t), true);
@@ -190,18 +266,29 @@ namespace FoodRun
 
         private void SetCounterText(string text)
         {
-            if (_counterNum.texture != null) Dispose.Kill(_counterNum.texture);
-            if (text.Length == 0) { var t = new Texture2D(2, 2, TextureFormat.RGBA32, false) { name = "blank" }; t.SetPixels32(new Color32[4]); t.Apply(); _counterNum.texture = t; return; }
-            _counterNum.texture = _font.Render(text, 80f, Color.white, Mats.Hex(GameConfig.Navy), 7f).ToTexture(false);
+            if (text.Length == 0)
+            {
+                if (_blank == null) { _blank = new Texture2D(2, 2, TextureFormat.RGBA32, false) { name = "blank" }; _blank.SetPixels32(new Color32[4]); _blank.Apply(); }
+                _counterNum.texture = _blank; return;
+            }
+            _counterNum.texture = Text(text, 80f, 7f); // cached: never destroyed while the Hud lives
         }
 
+        private Painter _gaugeTrack;
+        private readonly Dictionary<int, Painter> _pctCache = new Dictionary<int, Painter>();
         private void DrawGauge(float pct)
         {
-            var p = _gaugePainter; p.Clear(new Color(0, 0, 0, 0));
+            var p = _gaugePainter;
             float cx = 260, cy = 290 - 40, R = 220;
-            p.StrokeArc(cx, cy, R, 64, Mathf.PI, Mathf.PI * 2f, new Color(20f / 255f, 30f / 255f, 60f / 255f, 0.55f));
+            if (_gaugeTrack == null) // the dark track never changes: draw it once, then just copy it back every frame
+            {
+                _gaugeTrack = new Painter(520, 290);
+                _gaugeTrack.StrokeArc(cx, cy, R, 64, Mathf.PI, Mathf.PI * 2f, new Color(20f / 255f, 30f / 255f, 60f / 255f, 0.55f));
+            }
+            p.CopyFrom(_gaugeTrack);
             if (pct > 0) p.StrokeArc(cx, cy, R, 46, Mathf.PI, Mathf.PI + Mathf.PI * Mathf.Min(1f, pct / 100f), Mats.Hex(GameConfig.Gauge));
-            var txt = _font.Render(Mathf.RoundToInt(pct) + "%", 90f, Color.white, Mats.Hex(GameConfig.Navy), 8f);
+            int ip = Mathf.RoundToInt(pct); Painter txt;
+            if (!_pctCache.TryGetValue(ip, out txt)) { txt = _font.Render(ip + "%", 90f, Color.white, Mats.Hex(GameConfig.Navy), 8f); _pctCache[ip] = txt; }
             p.DrawPainter(txt, Mathf.RoundToInt(cx - txt.W / 2f), Mathf.RoundToInt(cy - txt.H - 10));
             p.WriteTo(_gaugeTex);
         }
@@ -224,6 +311,7 @@ namespace FoodRun
         public void Tick(float dt)
         {
             _clock += dt;
+            TickWarm();
             Relayout();
             float cw, ch; Dims(out cw, out ch);
             if (_hint.gameObject.activeSelf) { _hintT += dt; float s = 1f + 0.05f * (0.5f - 0.5f * Mathf.Cos(_hintT / 0.9f * Mathf.PI * 2f)); _hint.rectTransform.localScale = new Vector3(s, s, 1); }
@@ -248,6 +336,34 @@ namespace FoodRun
             }
             // TRY AGAIN click (press and release inside the button)
             bool pressed, just; Vector2 pos; PointerInput.Read(out pressed, out just, out pos);
+            // sensitivity buttons (any game state). Easy to hit: they react the moment the finger goes DOWN (no need to lift inside),
+            // the touch area is bigger than the drawn circle, and holding the button keeps stepping (after 0.4 s, every 0.12 s).
+            if (just)
+            {
+                _sensHeld = InsidePadded(_sensMinus.rectTransform, pos, SensPad) ? -1 : InsidePadded(_sensPlus.rectTransform, pos, SensPad) ? +1 : 0;
+                if (_sensHeld != 0) { StepSensitivity(_sensHeld); _sensHoldT = 0f; _sensRepeatT = 0f; }
+            }
+            if (!pressed) _sensHeld = 0;
+            else if (_sensHeld != 0 && InsidePadded(_sensHeld < 0 ? _sensMinus.rectTransform : _sensPlus.rectTransform, pos, SensPad))
+            {
+                _sensHoldT += dt;
+                if (_sensHoldT > 0.4f) { _sensRepeatT += dt; while (_sensRepeatT >= 0.12f) { _sensRepeatT -= 0.12f; StepSensitivity(_sensHeld); } }
+            }
+            // pressed look: the held button shrinks a little
+            _sensMinus.rectTransform.localScale = Vector3.one * (_sensHeld < 0 ? 0.88f : 1f);
+            _sensPlus.rectTransform.localScale = Vector3.one * (_sensHeld > 0 ? 0.88f : 1f);
+            if (_sensFlash > 0f)
+            {
+                _sensFlash = Mathf.Max(0f, _sensFlash - dt / 0.9f);
+                _sensLabel.rectTransform.localScale = Vector3.one * (1f + 0.25f * _sensFlash);
+                _sensLabel.color = new Color(1, 1, 1, 0.65f + 0.35f * _sensFlash);
+            }
+            else if (_sensLabel.color.a != 0.65f) { _sensLabel.rectTransform.localScale = Vector3.one; _sensLabel.color = new Color(1, 1, 1, 0.65f); }
+            if (_winShown)
+            {   // NEXT LEVEL: after the last level it cycles back to the first
+                if (just) _pressInsideNext = Inside(_nextBtn, pos);
+                if (!pressed && _pressInsideNext) { _pressInsideNext = false; if (Inside(_nextBtn, pos)) _game.NextLevel(); }
+            }
             if (_loseShown)
             {
                 if (just) _pressInsideTry = Inside(_tryBtn, pos);
@@ -257,10 +373,21 @@ namespace FoodRun
 
         private bool Inside(RectTransform rt, Vector2 screen) { return RectTransformUtility.RectangleContainsScreenPoint(rt, screen, _cam); }
 
+        // hit test with the rectangle grown by `pad` x its size on every side (bigger touch target than the drawn button)
+        private const float SensPad = 0.55f;
+        private bool InsidePadded(RectTransform rt, Vector2 screen, float pad)
+        {
+            Vector2 local;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, screen, _cam, out local)) return false;
+            var r = rt.rect; float px = r.width * pad, py = r.height * pad;
+            return local.x >= r.xMin - px && local.x <= r.xMax + px && local.y >= r.yMin - py && local.y <= r.yMax + py;
+        }
+
         // buttons swallow the press so it does not start / steer a run
         public bool IsOverButton(Vector2 p)
         {
             if (_gear.gameObject.activeInHierarchy && Inside(_gear.rectTransform, p)) return true;
+            if (InsidePadded(_sensMinus.rectTransform, p, SensPad) || InsidePadded(_sensPlus.rectTransform, p, SensPad)) return true;
             if (_loseShown && Inside(_tryBtn, p)) return true;
             if (_winShown && Inside(_nextBtn, p)) return true;
             return false;

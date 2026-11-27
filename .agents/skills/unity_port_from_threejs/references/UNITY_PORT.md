@@ -1,4 +1,6 @@
-# Port từ three.js sang Unity (bước `port-unity`)
+# Port từ three.js sang Unity (chi tiết tạo project, template, kiểm Editor)
+
+> Lối vào là `SKILL.md`. Dịch logic: `JS_TO_CSHARP.md`. View/HUD/input mẫu tối ưu: `VIEW_PATTERNS.md`. Kiểm: `VERIFY.md` (có parity offline). Tài liệu này giữ phần tạo project, chép template và bẫy Food Run ban đầu.
 
 Điều kiện vào: bản three.js đã qua `check_layers` + `test:sim`, người dùng đã chỉ định phiên bản Unity (không tự chọn).
 

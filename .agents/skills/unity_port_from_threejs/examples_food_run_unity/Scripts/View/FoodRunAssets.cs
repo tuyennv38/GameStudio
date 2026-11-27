@@ -10,7 +10,8 @@ namespace FoodRun
     {
         public List<string> Keys = new List<string>();
         public List<Sprite> Sprites = new List<Sprite>();
-        public TextAsset LevelJson;
+        public TextAsset LevelJson;                              // level 1
+        public List<TextAsset> MoreLevels = new List<TextAsset>(); // level 2, 3, ... (played in order, NEXT LEVEL cycles)
 
         private Dictionary<string, Sprite> _map;
 

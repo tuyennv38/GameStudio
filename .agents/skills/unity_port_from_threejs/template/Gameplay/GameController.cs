@@ -13,6 +13,8 @@ namespace __NS__
         void Update(double dt);
         double NormX { get; }            // 0 = left edge of the screen, 1 = right edge
         bool ConsumeTouchStart();
+        void Reset();                    // a new run starts: the (relative) finger position is back in the middle
+        void Sync(double normX);         // the game reports the reachable position (road limit), so there is no dead zone
     }
 
     public sealed class GameEvents

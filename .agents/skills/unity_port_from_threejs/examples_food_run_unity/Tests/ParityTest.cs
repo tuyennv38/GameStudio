@@ -44,10 +44,11 @@ namespace FoodRun
             return trace;
         }
 
-        public static string Run()
+        // level 1 -> trace_seed1.txt, level 2 -> trace_m02_seed1.txt (`node tools/simulate.mjs --level N --seed 1 --trace ...`)
+        public static string Run(int levelNumber = 1)
         {
-            string levelJson = File.ReadAllText(Path.Combine(Application.dataPath, "FoodRun/Data/level_m01.json"));
-            string expectedPath = Path.Combine(Application.dataPath, "FoodRun/Tests/trace_seed1.txt");
+            string levelJson = File.ReadAllText(Path.Combine(Application.dataPath, "FoodRun/Data/" + (levelNumber == 2 ? "level_m02.json" : "level_m01.json")));
+            string expectedPath = Path.Combine(Application.dataPath, "FoodRun/Tests/" + (levelNumber == 2 ? "trace_m02_seed1.txt" : "trace_seed1.txt"));
             var expected = new List<string>(File.ReadAllLines(expectedPath));
             while (expected.Count > 0 && expected[expected.Count - 1].Length == 0) expected.RemoveAt(expected.Count - 1);
             var actual = Replay(1, levelJson);
@@ -58,7 +59,7 @@ namespace FoodRun
                 string e = i < expected.Count ? expected[i] : "<none>", a = i < actual.Count ? actual[i] : "<none>";
                 if (e != a) { diffs++; if (firstDiff < 0) firstDiff = i; if (diffs <= 8) sb.AppendLine("line " + (i + 1) + "\n  js : " + e + "\n  cs : " + a); }
             }
-            string head = "PARITY " + (diffs == 0 ? "OK" : "MISMATCH") + ": js lines=" + expected.Count + " cs lines=" + actual.Count + " diffs=" + diffs;
+            string head = "L" + levelNumber + " PARITY " + (diffs == 0 ? "OK" : "MISMATCH") + ": js lines=" + expected.Count + " cs lines=" + actual.Count + " diffs=" + diffs;
             return head + (diffs == 0 ? "" : "\n" + sb);
         }
 
@@ -67,6 +68,8 @@ namespace FoodRun
             public double NormX { get { return 0.5; } }
             public void Update(double dt) { }
             public bool ConsumeTouchStart() { return false; }
+            public void Reset() { }
+            public void Sync(double normX) { }
         }
     }
 }

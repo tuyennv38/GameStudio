@@ -11,8 +11,23 @@ namespace FoodRun
 {
     public sealed class PointerInput : IGameInput
     {
-        private double _normX = 0.5;
+        private double _normX = 0.5, _last;
         private bool _touched, _down;
+        public int SensIndex { get; private set; }
+        public double Sensitivity { get { return Math.Round((GameConfig.SensMin + SensIndex * GameConfig.SensStep) * 100) / 100; } }
+        public bool CanIncrease { get { return SensIndex < GameConfig.SensLevels - 1; } }
+        public bool CanDecrease { get { return SensIndex > 0; } }
+        public PointerInput()
+        {
+            SensIndex = Mathf.Clamp(PlayerPrefs.GetInt(GameConfig.SensPrefKey, GameConfig.SensDefaultIndex), 0, GameConfig.SensLevels - 1);
+        }
+        // dir = +1 / -1: next / previous step (kept in PlayerPrefs); returns the new multiplier
+        public double StepSensitivity(int dir)
+        {
+            SensIndex = Mathf.Clamp(SensIndex + dir, 0, GameConfig.SensLevels - 1);
+            PlayerPrefs.SetInt(GameConfig.SensPrefKey, SensIndex); PlayerPrefs.Save();
+            return Sensitivity;
+        }
         public bool Enabled = true;
         public double NormX { get { return _normX; } }
 
@@ -21,9 +36,17 @@ namespace FoodRun
             if (!Enabled) return;
             bool pressed, justPressed; Vector2 pos;
             Read(out pressed, out justPressed, out pos);
-            if (justPressed && !UiBlocked(pos)) { _down = true; _touched = true; }
+            Feed(pressed, justPressed, pos, Screen.width);
+        }
+
+        // the drag logic, separate from the device so it can be tested by feeding it positions
+        public void Feed(bool pressed, bool justPressed, Vector2 pos, float screenWidth)
+        {
+            // RELATIVE drag: where the finger lands does not matter, only how far it moves. Pressing without moving keeps the
+            // group where it is; dragging moves it by the same fraction of the screen.
+            if (justPressed && !UiBlocked(pos)) { _down = true; _touched = true; _last = screenWidth > 0 ? pos.x / screenWidth : 0; }
             if (!pressed) _down = false;
-            if (_down && Screen.width > 0) _normX = Mathf.Clamp01(pos.x / Screen.width);
+            if (_down && screenWidth > 0) { double x = pos.x / screenWidth; _normX = Mathf.Clamp01((float)(_normX + (x - _last) * Sensitivity)); _last = x; }
         }
 
         // UI buttons (TRY AGAIN) swallow the press so they do not start/steer a run
@@ -31,6 +54,8 @@ namespace FoodRun
         private bool UiBlocked(Vector2 p) { return IsOverButton != null && IsOverButton(p); }
 
         public bool ConsumeTouchStart() { bool t = _touched; _touched = false; return t; }
+        public void Reset() { _normX = 0.5; _down = false; }
+        public void Sync(double normX) { _normX = normX; }
 
         public static void Read(out bool pressed, out bool justPressed, out Vector2 pos)
         {
@@ -55,8 +80,8 @@ namespace FoodRun
     public sealed class AutopilotInput : IGameInput
     {
         private readonly GameController _g;
-        private double _normX = 0.5, _t, _startDelay;
-        private bool _touched, _started, _dodge;
+        private double _normX = 0.5, _t, _startDelay, _idle;
+        private bool _touched, _dodge;
         public double NormX { get { return _normX; } }
 
         public AutopilotInput(GameController game, double startDelay = 0.6, bool dodge = true)
@@ -66,7 +91,8 @@ namespace FoodRun
         {
             _t += dt;
             var g = _g;
-            if (!_started && _t > _startDelay) { _started = true; _touched = true; }
+            // (re)start after every reset / level change: touch once the game has been idle for startDelay seconds
+            if (g.State == "Idle") { _idle += dt; if (_idle > _startDelay) { _touched = true; _idle = 0; } } else _idle = 0;
             if (g.State != "Running") return;
             double hw = g.Level.RoadHalfWidth;
             double target = 0;
@@ -98,5 +124,7 @@ namespace FoodRun
         }
 
         public bool ConsumeTouchStart() { bool t = _touched; _touched = false; return t; }
+        public void Reset() { }
+        public void Sync(double normX) { } // the autopilot computes its own target every tick
     }
 }

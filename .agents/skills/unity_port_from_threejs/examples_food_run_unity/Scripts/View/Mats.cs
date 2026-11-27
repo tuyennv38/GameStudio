@@ -75,14 +75,12 @@ namespace FoodRun
 
         public static Mesh Box(float w, float h, float d)
         {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            var src = go.GetComponent<MeshFilter>().sharedMesh;
+            var src = Resources.GetBuiltinResource<Mesh>("Cube.fbx"); // shared built-in mesh: no temporary GameObject (a deferred Destroy would render for a frame)
             var m = new Mesh { name = "FoodRunBox" };
             var v = src.vertices; for (int i = 0; i < v.Length; i++) v[i] = new Vector3(v[i].x * w, v[i].y * h, v[i].z * d);
             m.vertices = v; m.uv = src.uv; m.triangles = src.triangles; m.normals = src.normals;
             var cols = new Color[v.Length]; for (int i = 0; i < cols.Length; i++) cols[i] = Color.white; m.colors = cols;
             m.RecalculateBounds();
-            Dispose.Kill(go);
             return m;
         }
 

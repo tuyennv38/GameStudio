@@ -1,0 +1,108 @@
+t0 Idle z=0.00 x=0.00 n=1
+t30 Idle z=0.00 x=0.00 n=1
+state Running
+t60 Running z=4.17 x=-1.59 n=1
+t90 Running z=9.17 x=-1.60 n=1
+gate 0 left add20 1->21
+t120 Running z=14.17 x=-1.60 n=21
+gate 1 left mul3 21->63
+t150 Running z=19.17 x=-0.05 n=63
+t180 Running z=24.17 x=-0.00 n=63
+t210 Running z=29.17 x=-0.00 n=63
+t240 Running z=34.17 x=-0.00 n=63
+t270 Running z=39.17 x=-1.56 n=63
+t300 Running z=44.17 x=-1.60 n=63
+t330 Running z=49.17 x=-1.60 n=63
+t360 Running z=54.17 x=-1.60 n=63
+gate 2 left mul4 63->252
+t390 Running z=59.17 x=0.59 n=252
+gate 3 right mul5 252->1260
+t420 Running z=64.17 x=1.60 n=1260
+t450 Running z=69.17 x=0.01 n=1260
+t480 Running z=74.17 x=1.58 n=1260
+t510 Running z=79.17 x=1.60 n=1260
+pad bounce
+t540 Running z=84.17 x=0.11 n=1260
+t570 Running z=89.17 x=-0.61 n=1260
+t600 Running z=94.17 x=-1.59 n=1260
+t630 Running z=99.17 x=-1.60 n=1258
+t660 Running z=104.17 x=-1.60 n=1208
+t690 Running z=109.17 x=-1.60 n=1208
+gate 4 left mul2 1208->2000
+t720 Running z=114.17 x=-0.13 n=2000
+t750 Running z=119.17 x=0.99 n=2000
+t780 Running z=124.17 x=-1.20 n=2000
+t810 Running z=129.17 x=-0.13 n=2000
+t840 Running z=134.17 x=-0.00 n=1771
+boss angry
+t870 Running z=139.17 x=-0.00 n=1771
+t900 Running z=144.17 x=-0.00 n=1771
+boss panic
+state Fighting
+bosscount 760
+t930 Fighting z=147.30 x=-0.00 n=1731
+bosscount 720
+bosscount 680
+bosscount 640
+bosscount 600
+t960 Fighting z=147.30 x=-0.00 n=1571
+bosscount 560
+bosscount 520
+bosscount 480
+bosscount 440
+t990 Fighting z=147.30 x=-0.00 n=1411
+bosscount 400
+bosscount 360
+bosscount 320
+bosscount 280
+t1020 Fighting z=147.30 x=-0.00 n=1251
+bosscount 240
+bosscount 200
+bosscount 160
+bosscount 120
+t1050 Fighting z=147.30 x=-0.00 n=1091
+bosscount 80
+bosscount 40
+bosscount 0
+boss dead
+state Running
+t1080 Running z=148.97 x=-0.00 n=971
+t1110 Running z=153.97 x=1.58 n=971
+t1140 Running z=158.97 x=1.60 n=971
+t1170 Running z=163.97 x=1.60 n=971
+t1200 Running z=168.97 x=1.60 n=971
+gate 5 right mul2 971->1942
+t1230 Running z=173.97 x=-1.21 n=1942
+gate 6 left mul2 1942->2000
+t1260 Running z=178.97 x=-0.61 n=2000
+t1290 Running z=183.97 x=-0.00 n=2000
+t1320 Running z=188.97 x=-0.00 n=2000
+t1350 Running z=193.97 x=-0.44 n=2000
+t1380 Running z=198.97 x=-0.50 n=2000
+pad bounce
+t1410 Running z=203.97 x=-0.50 n=1835
+t1440 Running z=208.97 x=-0.00 n=1754
+t1470 Running z=213.97 x=-0.00 n=1754
+t1500 Running z=218.97 x=-0.00 n=1754
+t1530 Running z=223.97 x=-0.00 n=1754
+t1560 Running z=228.97 x=-0.00 n=1754
+state Finished
+win:finish
+t1590 Finished z=233.97 x=-0.00 n=1754
+barrier 0 break
+t1620 Finished z=238.97 x=-0.00 n=1654
+t1650 Finished z=243.97 x=-0.00 n=1654
+barrier 1 break
+t1680 Finished z=248.97 x=-0.00 n=1304
+t1710 Finished z=253.97 x=-0.00 n=1304
+barrier 2 break
+t1740 Finished z=258.97 x=-0.00 n=404
+t1770 Finished z=263.97 x=-0.00 n=404
+t1800 Finished z=266.00 x=-0.00 n=404
+win:fries
+win:coin 2
+t1830 Finished z=266.00 x=-0.00 n=404
+t1860 Finished z=266.00 x=-0.00 n=404
+state Win
+result:win 2 55
+end Win z=266.00 n=404 coins=2 tick=1868

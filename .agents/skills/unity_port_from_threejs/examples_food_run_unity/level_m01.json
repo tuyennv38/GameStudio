@@ -3,6 +3,7 @@
   "id": "M01_First_Playable_Level",
   "startCount": 1,
   "roadHalfWidth": 3.2,
+  "unitSize": { "floor": 0.5 },
   "gates": [
     {
       "z": 10,

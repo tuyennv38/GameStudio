@@ -10,10 +10,10 @@ namespace FoodRun
         private sealed class Item
         {
             public SpriteRenderer S; public bool Shard; public float T, Life;
-            public Vector3 P, V; public float Rot; public Billboard Bb;
+            public Vector3 P, V; public float Rot; public Billboard Bb; public float D0, D1, Op;
         }
 
-        private readonly Transform _root; private readonly FoodRunAssets _assets; private readonly Material _mat;
+        private readonly Transform _root; private readonly FoodRunAssets _assets; private readonly Material _mat, _flashMat, _glowMat;
         private readonly List<Item> _items = new List<Item>();
         private readonly Sprite _glow, _shardA, _shardB;
 
@@ -21,18 +21,41 @@ namespace FoodRun
         {
             _root = new GameObject("Fx").transform; _root.SetParent(parent, false);
             _assets = assets; _mat = Mats.Make(null, Color.white, true);
+            _flashMat = Mats.Make(null, Color.white, true, 3050, false); // white cloud: drawn over the crowd
+            _glowMat = Mats.Make(null, Color.white, true, 3051, false); _glowMat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One); // additive
             _glow = assets.Get(GameConfig.SprGlow); _shardA = assets.Get(GameConfig.SprShardA); _shardB = assets.Get(GameConfig.SprShardB);
             ev.Reset += Clear;
         }
 
-        private void Clear() { foreach (var it in _items) Dispose.Kill(it.S.gameObject); _items.Clear(); }
+        // Items are pooled (GameObject + SpriteRenderer + Billboard are created once and re-used): a gate flash or a
+        // 40-piece boss shatter does not Instantiate/Destroy anything while playing.
+        private readonly Stack<Item> _pool = new Stack<Item>();
 
-        private Item Spawn(string name, Sprite sprite, Vector3 pos)
+        private void Release(Item it) { it.S.gameObject.SetActive(false); _pool.Push(it); }
+        private void Clear() { foreach (var it in _items) Release(it); _items.Clear(); }
+
+        // creates the pooled objects up front so the first gate / shatter has nothing to allocate
+        public void Prewarm(int count)
         {
-            var go = new GameObject(name); go.transform.SetParent(_root, false); go.transform.position = pos;
-            var bb = go.AddComponent<Billboard>();
-            var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = sprite; sr.sharedMaterial = _mat;
-            var it = new Item { S = sr, Bb = bb, P = pos };
+            for (int i = 0; i < count; i++) { var it = Spawn("Fx", _glow, Vector3.zero); _items.Remove(it); Release(it); }
+        }
+
+        private Item Spawn(string name, Sprite sprite, Vector3 pos, Material mat = null)
+        {
+            Item it;
+            if (_pool.Count > 0)
+            {
+                it = _pool.Pop(); it.S.gameObject.SetActive(true); it.S.gameObject.name = name;
+            }
+            else
+            {
+                var go = new GameObject(name); go.transform.SetParent(_root, false);
+                var bb = go.AddComponent<Billboard>();
+                var sr = go.AddComponent<SpriteRenderer>();
+                it = new Item { S = sr, Bb = bb };
+            }
+            it.S.transform.position = pos; it.S.sprite = sprite; it.S.sharedMaterial = mat != null ? mat : _mat; it.S.color = Color.white;
+            it.P = pos; it.V = Vector3.zero; it.T = 0; it.Rot = 0; it.Shard = false; it.Bb.Roll = 0;
             _items.Add(it); return it;
         }
 
@@ -41,10 +64,15 @@ namespace FoodRun
             var b = sr.sprite.bounds.size; sr.transform.localScale = new Vector3(w / b.x, h / b.y, 1f);
         }
 
-        // white dust flash ~100 ms
-        public void Dust(float x, float y, float z)
+        // white flash over the whole crowd, ~120 ms. r0 = radius of the pack before the gate, r1 = after:
+        // the cloud starts as big as the old pack and grows to the new one.
+        public void Dust(float x, float y, float z, float r0 = 0.5f, float r1 = -1f)
         {
-            var it = Spawn("Dust", _glow, new Vector3(x, y, z)); it.Life = 0.25f; SetSize(it.S, 0.5f, 0.5f);
+            if (r1 < 0) r1 = r0;
+            float d0 = Mathf.Max(1.0f, r0 * 2.4f), d1 = Mathf.Max(1.4f, r1 * 2.7f);
+            var it = Spawn("Dust", _glow, new Vector3(x, y, z), _flashMat); it.Life = 0.12f; it.D0 = d0; it.D1 = d1; it.Op = 0.95f; SetSize(it.S, d0, d0);
+            if (GameConfig.JuiceFlashGlow > 0)
+            { var g = Spawn("DustGlow", _glow, new Vector3(x, y, z), _glowMat); g.Life = 0.2f; g.D0 = d0; g.D1 = d1; g.Op = (float)GameConfig.JuiceFlashGlow; SetSize(g.S, d0, d0); }
         }
 
         // ~40 red pieces, ~2.2 s
@@ -67,10 +95,10 @@ namespace FoodRun
             {
                 var it = _items[i]; it.T += dt;
                 float k = it.T / it.Life;
-                if (k >= 1f) { Dispose.Kill(it.S.gameObject); _items.RemoveAt(i); continue; }
+                if (k >= 1f) { Release(it); int last = _items.Count - 1; _items[i] = _items[last]; _items.RemoveAt(last); continue; }
                 if (!it.Shard)
                 {
-                    float sc = 0.5f + k * 1.6f; SetSize(it.S, sc, sc); it.S.color = new Color(1, 1, 1, 1f - k);
+                    float e = 1f - (1f - k) * (1f - k); float sc = it.D0 + (it.D1 - it.D0) * e; SetSize(it.S, sc, sc); it.S.color = new Color(1, 1, 1, it.Op * (1f - k * k));
                 }
                 else
                 {

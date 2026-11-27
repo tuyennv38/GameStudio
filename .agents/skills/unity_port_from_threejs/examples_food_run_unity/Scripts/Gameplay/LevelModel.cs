@@ -23,14 +23,14 @@ namespace FoodRun
 
     public sealed class GapModel
     {
-        public string Id; public double ZStart, ZEnd, RampAngleDeg, LandingMargin; public PadModel Pad;
+        public string Id; public string State; /* null|air|done|missed: how the CROWD handled this gap */ public double ZStart, ZEnd, RampAngleDeg, LandingMargin; public PadModel Pad;
     }
 
     public sealed class BarrierModel { public int Index; public double Z; public int Hp; public string Label; public bool Broken; }
 
     public sealed class BossModel
     {
-        public double Z, Radius; public int Count; public bool Alive, Triggered; public int Hp; public string State;
+        public double Z, Radius; public int Count, PerTick; public bool Alive, Triggered; public int Hp; public string State; // PerTick 0 = use GameConfig.FightPerTick
     }
 
     public struct JumpState
@@ -41,7 +41,9 @@ namespace FoodRun
     public sealed class LevelModel
     {
         private readonly Dictionary<string, object> _data;
-        public string Id;
+        public string Id, Name;
+        public double UnitSizeFloor = GameConfig.UnitSizeMin, UnitSizeHold = double.PositiveInfinity; // units stop shrinking at the floor (until `hold` units)
+        public int MaxCount = int.MaxValue; // cap of the crowd (level 2 reaches 2000)
         public double RoadHalfWidth;
         public int StartCount;
         public double FinishZ;
@@ -54,6 +56,14 @@ namespace FoodRun
         {
             _data = Obj(Parse(json));
             Id = Str(_data, "id");
+            Name = _data.ContainsKey("name") ? Str(_data, "name") : Id;
+            MaxCount = _data.ContainsKey("maxCount") ? (int)Num(_data, "maxCount") : int.MaxValue;
+            if (_data.ContainsKey("unitSize"))
+            {
+                var us = Obj(_data["unitSize"]);
+                if (us.ContainsKey("floor")) UnitSizeFloor = Num(us, "floor");
+                if (us.ContainsKey("hold")) UnitSizeHold = Num(us, "hold");
+            }
             RoadHalfWidth = Num(_data, "roadHalfWidth");
             StartCount = (int)Num(_data, "startCount");
             FinishZ = Num(Obj(_data["finish"]), "z");
@@ -100,6 +110,7 @@ namespace FoodRun
             }
             var bj = Obj(d["boss"]);
             Boss = new BossModel { Z = Num(bj, "z"), Count = (int)Num(bj, "count"), Radius = Num(bj, "radius"), Alive = true, Triggered = false, State = "smile" };
+            Boss.PerTick = bj.ContainsKey("perTick") ? (int)Num(bj, "perTick") : 0;
             Boss.Hp = Boss.Count;
             Gaps = new List<GapModel>();
             if (d.ContainsKey("gaps"))

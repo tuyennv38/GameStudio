@@ -48,6 +48,8 @@ namespace __NS__
         }
 
         private sealed class StubInput : IGameInput
-        { public double NormX { get { return 0.5; } } public void Update(double dt) { } public bool ConsumeTouchStart() { return false; } }
+        { public double NormX { get { return 0.5; } } public void Update(double dt) { } public bool ConsumeTouchStart() { return false; }
+            public void Reset() { }
+            public void Sync(double normX) { } }
     }
 }

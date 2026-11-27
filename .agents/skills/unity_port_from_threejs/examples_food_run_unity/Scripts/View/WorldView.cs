@@ -14,7 +14,7 @@ namespace FoodRun
         private sealed class GateView { public GameObject Left, Right; }
 
         private readonly Transform _root; private readonly FoodRunAssets _assets; private readonly Labels _labels;
-        private readonly LevelModel _level; private readonly GameEvents _ev; private readonly Material _spriteMat;
+        private LevelModel _level; private readonly GameEvents _ev; private readonly Material _spriteMat;
         private readonly List<GateView> _gates = new List<GateView>();
         private readonly List<SawView> _saws = new List<SawView>();
         private readonly List<PadView> _pads = new List<PadView>();
@@ -28,6 +28,7 @@ namespace FoodRun
             _spriteMat = Mats.Make(null, Color.white, true);
             Build();
             ev.GateApplied += e => { if (e.GateIndex < _gates.Count) (e.Side == "left" ? _gates[e.GateIndex].Left : _gates[e.GateIndex].Right).SetActive(false); };
+            ev.LevelLoaded += (i, l) => Rebuild(l);
             ev.Reset += OnReset;
             ev.PadBounce += () => { foreach (var p in _pads) p.Tt = 0; };
             ev.BarrierBreak += (i, l, c) => { if (i < _barriers.Count) _barriers[i].T = 0; };
@@ -100,6 +101,15 @@ namespace FoodRun
             var txt = _labels.Font.Render(label, 120f, Color.white, Mats.Hex("#a55c0c"), 9f);
             p.DrawPainter(txt, Mathf.RoundToInt((512 - txt.W) / 2f), Mathf.RoundToInt((256 - txt.H) / 2f));
             return p.ToTexture(true);
+        }
+
+        // switch to another level: drop every generated object, then build again from the new data
+        private void Rebuild(LevelModel level)
+        {
+            _level = level;
+            for (int i = _root.childCount - 1; i >= 0; i--) Dispose.Kill(_root.GetChild(i).gameObject);
+            _gates.Clear(); _saws.Clear(); _pads.Clear(); _barriers.Clear(); _fries = null;
+            Build();
         }
 
         // ---- build ---------------------------------------------------------------------------------

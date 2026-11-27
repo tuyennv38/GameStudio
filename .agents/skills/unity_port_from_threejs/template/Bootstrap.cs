@@ -85,6 +85,8 @@ namespace __NS__
         private void Update() { if (!Application.isPlaying || !_built) return; StepFrame(Mathf.Min(0.05f, Time.unscaledDeltaTime), true); }
 
         private sealed class StubInput : IGameInput
-        { public double NormX { get { return 0.5; } } public void Update(double dt) { } public bool ConsumeTouchStart() { return false; } }
+        { public double NormX { get { return 0.5; } } public void Update(double dt) { } public bool ConsumeTouchStart() { return false; }
+            public void Reset() { }
+            public void Sync(double normX) { } }
     }
 }

@@ -129,6 +129,91 @@ namespace FoodRun
             return e;
         }
 
+        // ---- live badge: a count that changes all the time (crowd size, boss hp) --------------------------------
+        // Building a Painter + Texture2D + Sprite for every new number costs ~15 ms and ~1 MB (float RGBA canvas), which
+        // was the lag on every gate / saw / fight tick. LiveBadge pre-renders the ring + disc and the digit tiles ONCE,
+        // then redraws a number by copying bytes into a reused texture (no allocation, ~0.1 ms).
+        private sealed class DigitTile { public int W, H; public byte[] A; }
+        private readonly Dictionary<char, DigitTile> _tiles = new Dictionary<char, DigitTile>();
+        private DigitTile Tile(char ch)
+        {
+            DigitTile t;
+            if (_tiles.TryGetValue(ch, out t)) return t;
+            var p = Font.Render(ch.ToString(), 70f, Color.white);
+            t = new DigitTile { W = p.W, H = p.H, A = new byte[p.W * p.H] };
+            for (int i = 0; i < t.A.Length; i++) t.A[i] = (byte)Mathf.Clamp(Mathf.RoundToInt(p.A[i] * 255f), 0, 255);
+            _tiles[ch] = t; return t;
+        }
+
+        public sealed class LiveBadge
+        {
+            private sealed class Variant { public int W, H; public Texture2D Tex; public Color32[] Base, Buf; public Entry E; }
+            private const float Gap = 4.2f; // gap between digits = 6% of the cap height at 70 px (same layout rule as BitmapFont)
+            private readonly Labels _l; private readonly Color _color;
+            private readonly Variant[] _v = new Variant[6]; // by number of digits (1..5)
+            private string _last; private Entry _cur;
+
+            public LiveBadge(Labels labels, string colorHex)
+            {
+                _l = labels; _color = Mats.Hex(colorHex);
+                for (int d = 1; d <= 5; d++) _v[d] = Build(d); // warm-up now, so nothing is built while playing
+                _cur = _v[1].E;
+            }
+
+            private Variant Build(int digits)
+            {
+                float maxW = 0; for (char c = '0'; c <= '9'; c++) maxW = Mathf.Max(maxW, _l.Tile(c).W - 2);
+                int W = Math.Max(150, Mathf.CeilToInt(digits * maxW + (digits - 1) * Gap) + 2 + 70), H = 150;
+                var p = new Painter(W, H); var m = _l.CircleMask();
+                p.DrawMask(m.A, m.W, m.H, 0, 0, W, H, Color.white);
+                p.DrawMask(m.A, m.W, m.H, 9, 9, W - 18, H - 18, _color);
+                var v = new Variant { W = W, H = H, Base = new Color32[W * H], Buf = new Color32[W * H] };
+                for (int y = 0; y < H; y++)
+                    for (int x = 0; x < W; x++)
+                    {
+                        int i = y * W + x, o = (H - 1 - y) * W + x; // texture origin is bottom-left
+                        v.Base[o] = new Color32(B8(p.R[i]), B8(p.G[i]), B8(p.B[i]), B8(p.A[i]));
+                    }
+                v.Tex = new Texture2D(W, H, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, name = "LiveBadge" + digits };
+                v.Tex.SetPixels32(v.Base); v.Tex.Apply(false, false);
+                v.E = new Entry { Tex = v.Tex, Aspect = (float)W / H, Sprite = Sprite.Create(v.Tex, new Rect(0, 0, W, H), new Vector2(0.5f, 0.5f), 100f) };
+                return v;
+            }
+            private static byte B8(float f) { return (byte)Mathf.Clamp(Mathf.RoundToInt(f * 255f), 0, 255); }
+
+            // draws `text` (digits only) and returns the entry to show; returns the same entry again if nothing changed
+            public Entry Set(string text)
+            {
+                if (text == _last) return _cur;
+                _last = text;
+                var v = _v[Mathf.Clamp(text.Length, 1, 5)];
+                Array.Copy(v.Base, v.Buf, v.Base.Length);
+                float total = 0; for (int i = 0; i < text.Length; i++) total += _l.Tile(text[i]).W - 2 + (i > 0 ? Gap : 0);
+                float x = (v.W - (total + 2)) / 2f; int y0 = Mathf.RoundToInt((v.H - 81) / 2f + 2);
+                for (int k = 0; k < text.Length; k++)
+                {
+                    var t = _l.Tile(text[k]); int dx = Mathf.RoundToInt(x);
+                    for (int ty = 0; ty < t.H; ty++)
+                    {
+                        int row = v.H - 1 - (y0 + ty); if (row < 0 || row >= v.H) continue;
+                        for (int tx = 0; tx < t.W; tx++)
+                        {
+                            byte a = t.A[ty * t.W + tx]; int col = dx + tx; if (a == 0 || col < 0 || col >= v.W) continue;
+                            int o = row * v.W + col; var d = v.Buf[o]; float f = a / 255f;
+                            d.r = (byte)(d.r + (255 - d.r) * f); d.g = (byte)(d.g + (255 - d.g) * f); d.b = (byte)(d.b + (255 - d.b) * f);
+                            if (a > d.a) d.a = a;
+                            v.Buf[o] = d;
+                        }
+                    }
+                    x += t.W - 2 + Gap;
+                }
+                v.Tex.SetPixels32(v.Buf); v.Tex.Apply(false, false);
+                _cur = v.E; return _cur;
+            }
+        }
+
+        public LiveBadge MakeLiveBadge(string colorHex) { return new LiveBadge(this, colorHex); }
+
         public Entry Badge(string text, string colorHex) { return Cached("b" + colorHex + text, () => BadgePainter(text, Mats.Hex(colorHex))); }
         public Entry GateValue(string text) { return Cached("g" + text, () => Font.Render(text, 120f, Color.white, Mats.Hex(GameConfig.Navy), 9f)); }
         public Entry Outlined(string text, string fill, string outline, float height = 110f, float px = 8f)
