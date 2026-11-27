@@ -3,6 +3,9 @@ export class LevelModel {
   constructor(data) {
     this.data = data;
     this.id = data.id;
+    this.name = data.name || data.id;
+    this.maxCount = data.maxCount ?? Infinity; // cap of the crowd (level 2 reaches 2000)
+    this.unitSize = data.unitSize || {}; // { floor, hold }: the crowd units stop shrinking at `floor` (until `hold` units)
     this.roadHalfWidth = data.roadHalfWidth;
     this.startCount = data.startCount;
     this.finishZ = data.finish.z;

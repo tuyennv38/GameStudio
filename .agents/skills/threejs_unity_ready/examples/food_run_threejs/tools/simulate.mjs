@@ -1,5 +1,5 @@
 // Headless simulation of M01 (no browser, no three.js). Proves gameplay/ has no rendering dependency.
-// Usage: node tools/simulate.mjs [--nododge]
+// Usage: node tools/simulate.mjs [--level 1|2] [--seed N] [--trace file] [--nododge]
 import { readFileSync } from 'node:fs';
 import { GameConfig } from '../src/config/GameConfig.js';
 import { EventBus } from '../src/core/EventBus.js';
@@ -7,10 +7,13 @@ import { AutopilotInput } from '../src/core/Input.js';
 import { LevelModel } from '../src/gameplay/LevelModel.js';
 import { GameController } from '../src/gameplay/GameController.js';
 import { mulberry32 } from '../src/core/Rng.js';
+import { LEVEL_FILES } from '../src/config/Levels.js';
 import { writeFileSync } from 'node:fs';
 
 const dodge = !process.argv.includes('--nododge');
-const level = new LevelModel(JSON.parse(readFileSync(new URL('../public/assets/FoodRun/Data/level_m01.json', import.meta.url))));
+const lvArg = process.argv.indexOf('--level');
+const lvIdx = lvArg > 0 ? Number(process.argv[lvArg + 1]) - 1 : 0; // 1-based on the command line
+const level = new LevelModel(JSON.parse(readFileSync(new URL('../public/assets/FoodRun/Data/' + LEVEL_FILES[lvIdx], import.meta.url))));
 const bus = new EventBus();
 const input = { normX: 0.5, update() {}, consumeTouchStart: () => false };
 const seedArg = process.argv.indexOf('--seed');
@@ -46,12 +49,13 @@ bus.on('win:fries', () => trace.push('win:fries'));
 bus.on('win:coin', (e) => trace.push(`win:coin ${e.coins}`));
 bus.on('result:win', (e) => trace.push(`result:win ${e.coins} ${e.gauge}`));
 bus.on('result:lose', () => trace.push('result:lose'));
-let tick = 0;
+let tick = 0, maxCount = 0;
 for (; tick < 60 * 60 && !['Win', 'Lose'].includes(game.state); tick++) {
   game.tick(1 / 60);
+  maxCount = Math.max(maxCount, game.crowd.count);
   if (tick % 30 === 0) trace.push(`t${tick} ${game.state} z=${f2(game.z)} x=${f2(game.x)} n=${game.crowd.count}`);
 }
 trace.push(`end ${game.state} z=${f2(game.z)} n=${game.crowd.count} coins=${game.coins} tick=${tick}`);
 if (tracePath) writeFileSync(tracePath, trace.join('\n') + '\n');
 console.log(log.join('\n'));
-console.log('final state:', game.state, 'count:', game.crowd.count, 'dodge:', dodge);
+console.log('final state:', game.state, 'count:', game.crowd.count, 'max count:', maxCount, 'level:', level.id, 'dodge:', dodge);

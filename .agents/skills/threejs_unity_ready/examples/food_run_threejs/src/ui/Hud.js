@@ -25,7 +25,8 @@ export class Hud {
 
     // E01 gear
     this.gear = tintedCanvas(assets.image(S.gear), C.gearTint); this.gear.dataset.uiButton = '1';
-    place(this.gear, { x: 6.5, y: 7.5, w: 8 }); this.gear.style.height = 'auto'; root.appendChild(this.gear);
+    place(this.gear, { x: 6.5, y: 15, w: 8 }); this.gear.style.height = 'auto'; root.appendChild(this.gear);
+    this.buildSensitivity();
     // E04 hint
     this.hint = assets.image(S.dragHint).cloneNode(); this.hint.draggable = false;
     place(this.hint, { x: 55, y: 89, w: 60 }); this.hint.classList.add('hint-bob'); root.appendChild(this.hint);
@@ -45,6 +46,39 @@ export class Hud {
     bus.on('win:coin', () => this.flyCoin());
     bus.on('result:win', (e) => this.showWin(e));
     this.onReset();
+  }
+
+  // Sensitivity buttons in the two top corners: "-" (left) lowers, "+" (right) raises how far the group moves per drag.
+  // They swallow the press (data-ui-button), so they never start a run or steer. Unity: two Buttons anchored top-left / top-right.
+  buildSensitivity() {
+    const mkBtn = (sym, x) => {
+      const b = this.mk('div', 'pointer-events:auto;cursor:pointer;aspect-ratio:1/1;border-radius:50%;background:rgba(27,42,107,0.62);border:0.45vh solid #fff;box-shadow:0 0 0 0.35vh #111;');
+      b.dataset.uiButton = '1'; b.setAttribute('role', 'button'); b.setAttribute('aria-label', sym === '+' ? 'Increase sensitivity' : 'Decrease sensitivity');
+      const bar = (css) => { const d = this.mk('div', 'position:absolute;left:50%;top:50%;background:#fff;border-radius:99px;transform:translate(-50%,-50%);' + css); b.appendChild(d); };
+      bar('width:52%;height:13%;');                 // horizontal bar: "-" and "+"
+      if (sym === '+') bar('width:13%;height:52%;'); // vertical bar: only "+"
+      place(b, { x, y: 6.2, w: 11 }); this.root.appendChild(b); return b;
+    };
+    this.sensMinus = mkBtn('-', 8); this.sensPlus = mkBtn('+', 92);
+    this.sensLabel = this.mk('div', 'position:absolute;left:50%;top:6.2%;transform:translate(-50%,-50%);padding:0.4vh 2.2vw;border-radius:99px;background:rgba(27,42,107,0.55);color:#fff;font:800 2.6vh system-ui,sans-serif;letter-spacing:0.05em;pointer-events:none;transition:opacity .25s,transform .25s;');
+    this.root.appendChild(this.sensLabel);
+    const step = (dir) => {
+      const inp = this.game.input; if (!inp || !inp.stepSensitivity) return;
+      inp.stepSensitivity(dir); this.refreshSensitivity(true);
+    };
+    this.sensMinus.addEventListener('click', () => step(-1));
+    this.sensPlus.addEventListener('click', () => step(+1));
+    this.refreshSensitivity(false);
+  }
+
+  refreshSensitivity(flash) {
+    const inp = this.game.input, ok = inp && inp.stepSensitivity;
+    const v = ok ? inp.sensitivity : 1, can = ok ? inp.canStep : { up: false, down: false };
+    this.sensLabel.textContent = '×' + (Math.round(v * 100) / 100).toString();
+    this.sensMinus.style.opacity = can.down ? '1' : '0.4'; this.sensPlus.style.opacity = can.up ? '1' : '0.4';
+    this.sensLabel.style.opacity = flash ? '1' : '0.65';
+    this.sensLabel.style.transform = 'translate(-50%,-50%) scale(' + (flash ? 1.25 : 1) + ')';
+    clearTimeout(this._sensT); if (flash) this._sensT = setTimeout(() => this.refreshSensitivity(false), 900);
   }
 
   coinCanvas(n) {
@@ -72,6 +106,8 @@ export class Hud {
     // E29 NEXT LEVEL (display only; leaving M01 is out of scope)
     this.nextBtn = this.makeButton('NEXT LEVEL', 60); place(this.nextBtn, { x: 50, y: 82, w: 60 });
     this.win.appendChild(this.nextBtn);
+    this.nextBtn.addEventListener('click', () => this.game.nextLevel()); // after the last level it cycles back to the first
+    this.title1 = t1;
     r.appendChild(this.win);
   }
 
@@ -114,7 +150,13 @@ export class Hud {
     }));
   }
 
-  showWin({ coins, gauge }) { // FX-16: grey overlay in 1 frame, coin flies to counter, gauge 7 -> 26 -> 30
+  setTitle() { // 'Level N' follows the level that was just completed
+    const c = this.font.render('Level ' + this.game.levelNumber, { height: 80, fill: '#fff', outline: C.navy, outlinePx: 8 });
+    this.title1.width = c.width; this.title1.height = c.height; const g = this.title1.getContext('2d'); g.clearRect(0, 0, c.width, c.height); g.drawImage(c, 0, 0);
+  }
+
+  showWin({ coins, gauge }) {
+    this.setTitle(); // FX-16: grey overlay in 1 frame, coin flies to counter, gauge 7 -> 26 -> 30
     this.dim.style.display = ''; this.win.style.display = '';
     this.counterNum.getContext('2d').clearRect(0, 0, 9999, 9999);
     const c = this.coin;

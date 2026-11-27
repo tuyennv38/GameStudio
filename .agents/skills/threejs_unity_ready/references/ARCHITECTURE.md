@@ -21,7 +21,7 @@ Phụ thuộc chỉ đi xuống: `view/ui → gameplay → core/config`. `gamepl
 ## 2. Hợp đồng
 
 - **Sự kiện:** `<danh từ>:<động từ>`, payload phẳng, ghi ở `docs/EVENTS.md`. Chung: `reset`, `state {state}`, `count {count}`, `result:win`, `result:lose`. Thứ tự phát là một phần hành vi.
-- **Input:** `{ update(dt), normX ∈ [0,1], consumeTouchStart() }`; `PointerInput` cho người, `AutopilotInput` (chỉ đọc state công khai) cho test.
+- **Input:** `{ update(dt), normX ∈ [0,1], consumeTouchStart(), reset(), sync(n) }` (`reset`/`sync` tuỳ chọn); `PointerInput` cho người, `AutopilotInput` (chỉ đọc state công khai) cho test. **Kéo thả theo kiểu tương đối:** vị trí chạm xuống không quan trọng, chỉ độ dịch chuyển mới đổi `normX` (nhấn giữ không kéo thì nhóm đứng yên); game ghi ngược `sync` khi chạm giới hạn đường để không có vùng chết. Độ nhạy là một hệ số nhân lên độ dịch (`stepSensitivity(±1)`, các mức nằm trong config), chỉnh bằng hai nút góc trên của HUD.
 - **Controller:** `constructor({config, level, bus, input, rng})`, `tick(dt)` (dt kẹp 0.05), `reset()/restart()`, `state`.
 - **Dữ liệu:** số level ở `Data/level.json`, hằng số ở `GameConfig.js`, mỗi số có nhãn nguồn (`OBS/INF/DATA/GAP`). `LevelModel` giữ state chạy (cờ `done`, hp) và tạo lại trong `reset()`; không sửa JSON gốc.
 
@@ -64,6 +64,8 @@ Dữ liệu trong `LevelModel` (kèm cờ), phương thức kiểm trong control
 | Bệ dốc + khe | quỹ đạo tiếp tuyến với dốc; đang bay thì miễn nhiễm hiểm hoạ |
 | Chuỗi thắng theo mốc | cờ `once(k, cond, fn)` trong state kết thúc |
 | Tấm chắn vỡ đôi | hai nửa UV 0–0.5/0.5–1, bay ra và mờ dần |
+| Nhiều level | `levels[]` + `loadLevel(i)/nextLevel()`, sự kiện `level:loaded` để view dựng lại; thông số theo level (`maxCount`, `boss.perTick`) nằm trong JSON |
+| Hàng nghìn đơn vị | một `InstancedMesh` ghi lại mỗi khung hình theo thứ tự xa→gần, alpha theo instance (`onBeforeCompile`), trần `maxCount`; không tạo object cho từng đơn vị |
 
 ## 7. Bẫy đã gặp
 

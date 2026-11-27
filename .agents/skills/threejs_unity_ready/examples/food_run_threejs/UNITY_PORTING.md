@@ -50,7 +50,7 @@ Khi port, giữ nguyên ranh giới này.
 
 `reset`, `state {state}`, `count {count}`, `gate:applied {gate, side, op, value, before, after, ids}`,
 `unit:killed {id, cause: saw|boss|fall}`, `pad:bounce`, `crowd:squash`, `crowd:wiped`, `boss:state {smile|angry|panic|dead}`, `boss:count {count,max}`,
-`win:finish`, `barrier:break {index,label,cost}`, `barrier:blocked`, `win:fries`, `win:coin {coins}`, `result:win {coins, gauge}`, `result:lose`.
+`level:loaded {index, level}` (đổi level; view dựng lại), `win:finish`, `barrier:break {index,label,cost}`, `barrier:blocked`, `win:fries`, `win:coin {coins}`, `result:win {coins, gauge}`, `result:lose`.
 
 ## 4b. Bệ nhảy và đoạn đường đứt
 
@@ -83,3 +83,18 @@ Không đủ đơn vị thì `barrier:blocked`, nhóm bị dùng hết; vẫn th
 3. Dựng prefab view (Crowd, Boss, Gate, Saw, World) và nối sự kiện.
 4. Dựng Canvas HUD theo anchor; kiểm 3 aspect 9:20, 9:16, 9:21.
 5. Ghi hình theo pha và so với video (quy trình FrameRecorder / make_phase_sheets của GameStudio).
+
+## Nhiều level và đám đông lớn (đã port sang Unity)
+
+- `GameController` có `levels[]`, `loadLevel(i)`, `nextLevel()` (vòng lại level đầu); `LevelModel.maxCount` (trần), `boss.perTick` theo level. Dữ liệu: `level_m01.json`, `level_m02.json`; danh sách ở `config/Levels.js`.
+- Bản three.js vẽ đám đông bằng `InstancedMesh` + thuộc tính alpha theo từng instance. Bản Unity: một mesh động gồm các quad billboard, sắp xếp xa→gần mỗi khung, alpha ở vertex color, "wash trắng" của đơn vị mới ở uv2.x (shader `FoodRun/UnlitFog`).
+- Chuẩn đối chiếu: `trace_seed1.txt` (Level 1, không đổi) và `trace_m02_seed1.txt`.
+
+## Bản Unity đã đồng bộ
+
+Bản Unity (`05_unity_playable/FoodRun`) đã port: spawn (đẩy nhanh, vệt sáng theo đội hình), `followSmooth 0,087`, nhảy cả nhóm cùng cung, lưới hình khối (`rowDz/depthStretch/packing`), nhiều level + `maxCount` + `boss.perTick`, đám đông bằng mesh gộp, nút NEXT LEVEL. ParityTest L1 (86 dòng) và L2 (108 dòng) đều khớp trace three.js.
+
+
+### Cập nhật jump + hình khối (đã port sang Unity)
+- `GameController._checkGaps`: trạng thái theo từng khe (`air/done/missed`), cả nhóm cất cánh/hạ cánh một lúc; `CrowdView` không còn làm mượt độ cao từng đơn vị.
+- `Crowd`: lưới tạo từ config (`rowDz`, `depthStretch`, `packing`); `unitSizeMin 0.12`. Trace L1/L2 đã tạo lại; bản Unity đã port cùng thay đổi và khớp trace.

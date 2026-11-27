@@ -11,7 +11,6 @@ const S = GameConfig.sprites;
 export class BossView {
   constructor({ stage, assets, labels, game, bus, fx }) {
     this.stage = stage; this.assets = assets; this.labels = labels; this.game = game; this.fx = fx;
-    this.boss = game.level.boss;
     this.root = new THREE.Group(); stage.scene.add(this.root);
     const mk = (path) => { const m = new THREE.SpriteMaterial({ map: assets.texture(path), transparent: true, depthWrite: false }); return m; };
     this.mats = { smile: mk(S.bossSmile), angry: mk(S.bossAngry), panic: mk(S.bossPanic), open: mk(S.bossOpen) };
@@ -29,11 +28,13 @@ export class BossView {
     bus.on('boss:state', (e) => this.setState(e.state));
     bus.on('boss:count', (e) => { this.hp = e.count; });
     bus.on('reset', () => this.onReset());
-    this.hp = this.boss.count;
+    this.hp = this.game.level.boss.count;
   }
 
+  get boss() { return this.game.level.boss; } // levels differ (position, hp), and reset() re-creates the object
+
   onReset() {
-    this.dead = false; this.deadT = 0; this.squash = 1; this.state = 'smile'; this.hp = this.boss.count;
+    this.dead = false; this.deadT = 0; this.squash = 1; this.state = 'smile'; this.hp = this.game.level.boss.count;
     this.shownCount = 20; this.targetCount = 20; this.big.material = this.mats.smile; this.big.visible = true;
   }
 

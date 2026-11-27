@@ -7,19 +7,21 @@
 import { Crowd } from './Crowd.js';
 
 export class GameController {
-  constructor({ config, level, bus, input, rng = Math.random }) {
+  constructor({ config, level, levels, bus, input, rng = Math.random }) {
     this.rng = rng;
     this.cfg = config;
-    this.level = level;
+    this.levels = levels || [level]; // several levels: nextLevel() cycles through them
+    this.levelIndex = 0;
+    this.level = this.levels[0];
     this.bus = bus;
     this.input = input;
-    this.crowd = new Crowd(config.crowd, this.rng);
+    this.crowd = new Crowd(config.crowd, this.rng, this.level.unitSize, this.level.roadHalfWidth);
     this.reset();
   }
 
   reset() {
     this.level.reset();
-    this.crowd = new Crowd(this.cfg.crowd, this.rng);
+    this.crowd = new Crowd(this.cfg.crowd, this.rng, this.level.unitSize, this.level.roadHalfWidth);
     this.state = 'Idle';
     this.time = 0;       // seconds since the first touch (drives saw patrol)
     this.z = 0;
@@ -32,10 +34,21 @@ export class GameController {
     this._runEnded = false; this._reachedEnd = false; this._endT = 0;
     this.coins = 0;
     this.crowd.add(this.level.startCount);
+    this.input.reset?.(); // relative drag: the new run starts with the finger "in the middle"
     this.bus.emit('reset', {});
     this.bus.emit('state', { state: this.state });
     this.bus.emit('count', { count: this.crowd.count });
   }
+
+  get levelNumber() { return this.levelIndex + 1; }
+
+  // switch level: views rebuild on 'level:loaded', then everything resets
+  loadLevel(i) {
+    this.levelIndex = i; this.level = this.levels[i];
+    this.bus.emit('level:loaded', { index: i, level: this.level });
+    this.reset();
+  }
+  nextLevel() { this.loadLevel((this.levelIndex + 1) % this.levels.length); }
 
   get clampX() { return this.level.roadHalfWidth - this.cfg.run.clampMargin; }
 
@@ -53,7 +66,7 @@ export class GameController {
       case 'Finished': this._tickFinished(dt); break;
       default: break;
     }
-    if (this.state !== 'Idle') this.crowd.update(dt);
+    if (this.state !== 'Idle') this.crowd.update(dt, this.x);
     if (this._loseTimer !== null) {
       this._loseTimer -= dt;
       if (this._loseTimer <= 0) { this._loseTimer = null; this._setState('Lose'); this.bus.emit('result:lose', {}); }
@@ -65,6 +78,7 @@ export class GameController {
     const hw = this.level.roadHalfWidth;
     this._targetX = (this.input.normX - 0.5) * 2 * hw;
     this._targetX = Math.max(-this.clampX, Math.min(this.clampX, this._targetX));
+    this.input.sync?.(this._targetX / (2 * hw) + 0.5); // keep the input inside the reachable range (no dead zone at the road edge)
     const k = 1 - Math.exp(-dt / Math.max(0.0001, this.cfg.run.followSmooth));
     this.x += (this._targetX - this.x) * k;
   }
@@ -89,7 +103,8 @@ export class GameController {
       const side = this.x < 0 ? 'left' : 'right';
       const lane = g[side];
       const before = this.crowd.count;
-      const after = lane.op === 'add' ? before + lane.value : before * lane.value;
+      let after = lane.op === 'add' ? before + lane.value : before * lane.value;
+      if (after > this.level.maxCount) after = this.level.maxCount; // crowd cap (Infinity when the level has none)
       const ids = this.crowd.add(after - before);
       g.done = true; g.takenSide = side;
       this.bus.emit('gate:applied', { gate: g, side, op: lane.op, value: lane.value, before, after, ids });
@@ -97,26 +112,25 @@ export class GameController {
     }
   }
 
-  // ---- jump pad + gap ----------------------------------------------------
-  // A unit that steps on the pad (its own x/z inside the pad rectangle) takes off and flies over the gap.
-  // A unit that reaches the gap while on the ground falls and dies. Units in the air ignore the gap.
+  // ---- jump ramp + gap ----------------------------------------------------
+  // The CROWD takes the ramp as a whole: when its centre reaches the ramp and is over it (with a margin of half the pack),
+  // every unit leaves the ground together, flies the same arc (a function of the crowd's z) and lands together.
+  // If the centre misses the ramp, nobody jumps and the units that enter the gap fall.
   _checkGaps() {
     const fell = [];
     let bounced = false;
     for (const gap of this.level.gaps) {
       const p = gap.pad, landZ = this.level.rampEndZ(gap) + this.level.flightLength(gap);
-      for (const u of this.crowd.units) {
-        const wz = this.z + u.oz, wx = this.x + u.ox;
-        const air = u.air && u.air.gap === gap.id;
-        if (!air && !u.padDone && wz >= p.z && wz <= p.z + p.depth && wx >= p.xMin && wx <= p.xMax) {
-          u.air = { gap: gap.id }; u.padDone = true; bounced = true;
-        }
-        if (u.air && u.air.gap === gap.id) {
-          if (wz >= landZ) u.air = null; // landed
-        } else if (wz > gap.zStart + 0.3 && wz < gap.zEnd) {
-          fell.push(u.id);
-        }
+      if (!gap.state && this.z >= p.z) {
+        const tol = this.crowd.formationRadius() * 0.5;
+        if (this.x >= p.xMin - tol && this.x <= p.xMax + tol) {
+          gap.state = 'air';
+          for (const u of this.crowd.units) { u.air = { gap: gap.id }; u.padDone = true; }
+          bounced = true;
+        } else gap.state = 'missed';
       }
+      if (gap.state === 'air' && this.z >= landZ) { gap.state = 'done'; for (const u of this.crowd.units) u.air = null; } // the whole crowd lands together
+      if (gap.state === 'missed') for (const u of this.crowd.units) { const wz = this.z + u.oz; if (wz > gap.zStart + 0.3 && wz < gap.zEnd) fell.push(u.id); }
     }
     if (bounced) this.bus.emit('pad:bounce', {});
     if (fell.length) this._killUnits(fell, 'fall');
@@ -126,7 +140,7 @@ export class GameController {
   _isAirborne(u) {
     if (!u.air) return false;
     const gap = this.level.gaps.find((q) => q.id === u.air.gap);
-    return !!gap && this.level.jumpOffset(gap, this.z + u.oz) > 0.35;
+    return !!gap && this.level.jumpOffset(gap, this.z) > 0.35; // same height for every airborne unit (group arc)
   }
 
   // ---- saws -------------------------------------------------------------
@@ -138,14 +152,14 @@ export class GameController {
     if (this._sawAcc >= sc.tick) {
       this._sawAcc %= sc.tick;
       const r = this.crowd.unitRadius();
-      const hits = [];
+      const hits = []; const seen = new Set();
       for (const s of this.level.saws) {
         const sx = this.level.sawX(s, this.time);
         for (const u of this.crowd.units) {
           if (this._isAirborne(u)) continue; // jumped over the saw
           const dx = this.x + u.ox - sx, dz = this.z + u.oz - s.z;
           const d2 = dx * dx + dz * dz;
-          if (d2 < (s.radius + r) * (s.radius + r) && !hits.some((h) => h.id === u.id)) hits.push({ id: u.id, d2 });
+          if (d2 < (s.radius + r) * (s.radius + r) && !seen.has(u.id)) { seen.add(u.id); hits.push({ id: u.id, d2 }); }
         }
       }
       if (hits.length) {
@@ -195,12 +209,13 @@ export class GameController {
     this._steerX(dt);
     if (this._loseTimer !== null) return;       // crowd wiped: waiting for the Lose UI
     const b = this.level.boss, f = this.cfg.fight;
+    const perTick = b.perTick ?? f.perTick; // levels with big crowds fight faster
     this._fightAcc += dt;
     while (this._fightAcc >= f.tick && this.state === 'Fighting') {
       this._fightAcc -= f.tick;
-      b.hp -= f.perTick;                       // spec: both lose ~4 per tick
+      b.hp -= perTick;                         // spec: both lose ~4 per tick (level 1)
       this.bus.emit('boss:count', { count: Math.max(0, b.hp), max: b.count });
-      const units = [...this.crowd.units].sort((p, q) => q.oz - p.oz).slice(0, Math.min(f.perTick, this.crowd.count));
+      const units = [...this.crowd.units].sort((p, q) => q.oz - p.oz).slice(0, Math.min(perTick, this.crowd.count));
       this._killUnits(units.map((u) => u.id), 'boss');
       if (b.hp <= 0) { this._bossDies(); return; }
       if (this.crowd.count <= 0) { this.bus.emit('boss:state', { state: 'smile' }); return; }

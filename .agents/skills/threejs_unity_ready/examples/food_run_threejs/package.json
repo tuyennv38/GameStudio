@@ -9,6 +9,7 @@
     "build": "vite build",
     "preview": "vite preview --port 4173",
     "test:sim": "node tools/simulate.mjs --seed 1 --trace tools/trace_seed1.txt",
+    "test:sim2": "node tools/simulate.mjs --level 2 --seed 1 --trace tools/trace_m02_seed1.txt",
     "check:layers": "node tools/check_layers.mjs"
   },
   "dependencies": { "three": "^0.170.0" },

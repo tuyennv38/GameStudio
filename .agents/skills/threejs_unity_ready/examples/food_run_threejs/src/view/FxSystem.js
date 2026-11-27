@@ -14,11 +14,17 @@ export class FxSystem {
     this.shardTex = [assets.texture(GameConfig.sprites.shardA), assets.texture(GameConfig.sprites.shardB)];
   }
 
-  // white dust flash ~100 ms
-  dust(x, y, z) {
-    const m = new THREE.SpriteMaterial({ map: this.glow, transparent: true, depthWrite: false, color: 0xffffff });
-    const s = new THREE.Sprite(m); setThree(s, x, y, z); s.scale.set(0.5, 0.5, 1); this.root.add(s);
-    this.items.push({ s, kind: 'dust', t: 0, life: 0.25 });
+  // white flash over the whole crowd, ~120 ms (video: bright cloud for 2-3 frames at 20 fps right as the count changes)
+  // r0 = radius of the pack before the gate, r1 = after: the cloud starts as big as the old pack and grows to the new one
+  dust(x, y, z, r0 = 0.5, r1 = r0) {
+    const d0 = Math.max(1.0, r0 * 2.4), d1 = Math.max(1.4, r1 * 2.7);
+    const mk = (blending, life, op) => {
+      const m = new THREE.SpriteMaterial({ map: this.glow, transparent: true, depthWrite: false, depthTest: false, color: 0xffffff, blending });
+      const s = new THREE.Sprite(m); setThree(s, x, y, z); s.renderOrder = 5; s.scale.set(d0, d0, 1); this.root.add(s);
+      this.items.push({ s, kind: 'dust', t: 0, life, d0, d1, op });
+    };
+    mk(THREE.NormalBlending, 0.12, 0.95);                                              // the white cloud
+    if (GameConfig.juice.flashGlow > 0) mk(THREE.AdditiveBlending, 0.2, GameConfig.juice.flashGlow); // soft glow that lingers a bit longer
   }
 
   // ~40 red pieces, ~2.2 s, biggest burst in the first 0.5-0.7 s
@@ -43,7 +49,7 @@ export class FxSystem {
       const k = it.t / it.life;
       if (k >= 1) { this.root.remove(it.s); it.s.material.dispose(); this.items.splice(i, 1); continue; }
       if (it.kind === 'dust') {
-        const sc = 0.5 + k * 1.6; it.s.scale.set(sc, sc, 1); it.s.material.opacity = 1 - k;
+        const e = 1 - (1 - k) * (1 - k); const sc = it.d0 + (it.d1 - it.d0) * e; it.s.scale.set(sc, sc, 1); it.s.material.opacity = it.op * (1 - k * k);
       } else {
         it.v.y -= 14 * dt;
         it.p.x += it.v.x * dt; it.p.y = Math.max(0.05, it.p.y + it.v.y * dt); it.p.z += it.v.z * dt;

@@ -1,6 +1,7 @@
 // Asset loading. Unity: Addressables/Resources + Sprite importer settings (see BUILD_SPEC 4.1).
 import * as THREE from 'three';
 import { GameConfig, GLYPH_FILES } from '../config/GameConfig.js';
+import { LEVEL_FILES } from '../config/Levels.js';
 
 const ART = '/assets/FoodRun/Art/';
 
@@ -20,7 +21,8 @@ export class Assets {
     const rel = new Set(Object.values(GameConfig.sprites));
     for (const f of new Set(Object.values(GLYPH_FILES))) rel.add(`Font/f1_${f}.png`);
     await Promise.all([...rel].map(async (p) => this.images.set(p, await loadImage(ART + p))));
-    this.levelData = await (await fetch('/assets/FoodRun/Data/level_m01.json')).json();
+    this.levelsData = await Promise.all(LEVEL_FILES.map(async (f) => (await fetch('/assets/FoodRun/Data/' + f)).json()));
+    this.levelData = this.levelsData[0];
   }
 
   image(path) { const i = this.images.get(path); if (!i) throw new Error('asset not loaded: ' + path); return i; }

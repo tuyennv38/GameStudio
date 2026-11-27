@@ -26,9 +26,10 @@ async function main() {
   const labels = new Labels(assets, font);
 
   const bus = new EventBus();
-  const level = new LevelModel(assets.levelData);
-  const pointer = new PointerInput(stageEl);
-  const game = new GameController({ config: GameConfig, level, bus, input: pointer });
+  const levels = assets.levelsData.map((d) => new LevelModel(d)); // played in order; NEXT LEVEL cycles
+  const level = levels[0];
+  const pointer = new PointerInput(stageEl, { levels: GameConfig.input.sensitivityLevels, defaultIndex: GameConfig.input.defaultIndex, storageKey: GameConfig.input.storageKey });
+  const game = new GameController({ config: GameConfig, level, levels, bus, input: pointer });
   if (autoplay) game.input = new AutopilotInput(game);
 
   mountDevBar(document.getElementById('devbar'), null, { autoplay });
@@ -40,7 +41,7 @@ async function main() {
   const hud = new Hud({ root: document.getElementById('ui'), assets, font, labels, game, bus });
   void hud;
 
-  bus.on('gate:applied', () => fx.dust(game.x, 0.9, game.z + 0.3));        // FX-03 dust
+  bus.on('gate:applied', (e) => fx.dust(game.x, game.crowd.unitSize() * 0.5, game.z, game.crowd.formationRadius(e.before), game.crowd.formationRadius(e.after))); // flash over the crowd        // FX-03 dust
   bus.on('win:finish', () => stage.startDolly(GameConfig.win.dollyDuration)); // FX-11
   bus.on('reset', () => { stage.resetDolly(); stage.update(0, 0, true); });
 
@@ -63,6 +64,8 @@ async function main() {
 
   // debug/QA hook: read-only inspection from the console / tests
   window.__game = game; window.__stage = stage; window.__bus = bus;
+  // QA: advance exactly one frame of the whole game (dev only)
+  window.__step = (dt) => { game.tick(dt); stage.update(dt, game.z); world.update(dt, game); crowd.update(dt); boss.update(dt); fx.update(dt); stage.render(); };
 }
 
 main().catch((e) => { console.error(e); const l = document.getElementById('loading'); if (l) l.textContent = 'Error: ' + e.message; });

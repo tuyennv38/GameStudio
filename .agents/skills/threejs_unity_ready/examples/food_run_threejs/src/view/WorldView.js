@@ -80,6 +80,7 @@ export class WorldView {
     this.root = new THREE.Group(); stage.scene.add(this.root);
     this.gateViews = []; this.sawViews = [];
     this.build();
+    bus.on('level:loaded', (e) => this.rebuild(e.level));
     bus.on('gate:applied', (e) => { const gv = this.gateViews[e.gate.index]; if (gv) gv[e.side].visible = false; });
     bus.on('reset', () => this.onReset());
     bus.on('pad:bounce', () => { for (const p of this.pads) p.t = 0; });
@@ -87,10 +88,24 @@ export class WorldView {
     bus.on('win:fries', () => { this.fries.t = 0; this.fries.sprite.visible = true; });
   }
 
+  // switch to another level: drop every generated object (and its GPU resources), then build again from the new data
+  rebuild(level) {
+    this.level = level;
+    for (const child of [...this.root.children]) {
+      this.root.remove(child);
+      child.traverse((o) => {
+        if (o.geometry) o.geometry.dispose();
+        const m = o.material; if (m) for (const mm of Array.isArray(m) ? m : [m]) mm.dispose(); // textures are cached/shared, left alone
+      });
+    }
+    this.gateViews = []; this.sawViews = []; this.pads = []; this.barrierViews = [];
+    this.build();
+  }
+
   build() {
     const { scene } = this.stage;
     const hw = this.level.roadHalfWidth, d = this.level.data;
-    scene.background = skyTexture();
+    if (!scene.background) scene.background = skyTexture();
     scene.fog = new THREE.Fog(C.fog, 55, 190);
 
     // road

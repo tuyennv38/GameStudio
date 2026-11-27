@@ -21,6 +21,28 @@ npm run dev        # http://localhost:5173
 - `npm run test:sim`: mô phỏng gameplay không cần trình duyệt (chứng minh `src/gameplay` không phụ thuộc three.js).
 - Console: `window.__game` (trạng thái), `window.__bus` (sự kiện).
 
+## Chỉnh theo video và phản hồi (mới nhất)
+
+- **Sinh đơn vị qua cổng:** đối chiếu video (burst 20 fps): một vệt sáng trắng phủ cả nhóm trong ~100 ms và đội hình mới đầy đủ sau ~150 ms. Bản dựng: đơn vị mới sinh ở tâm, trễ ngẫu nhiên ≤ 30 ms, trào ra với `bloomRate 22`; đơn vị cũ bị đẩy ra cùng nhịp (`pushRate 20` trong 0,3 s); hiệu ứng mờ/nở `spawnFade 0,1 s`; vệt sáng phủ cả đội hình (`FxSystem.dust` theo `formationRadius`).
+- **Cảm giác sinh (game feel):** mô tả đầy đủ + công thức ở `../00_game_design_study/M01_First_Playable_Level/spawn_spec.md`. Phần OBS lấy từ video quay chậm; phần INF (gợn sóng ≤ 50 ms, nảy 13%, nhãn số phóng ×1,4, sáng cộng mềm) chỉnh ở `GameConfig.juice` (đặt 0 để có bản giống video thuần).
+- **Kéo ngang:** nhóm bám theo ngón nhanh hơn ~15% (`run.followSmooth` 0,10 → 0,087 s).
+- **Nhảy qua khe/bệ dốc:** **cả nhóm** lên bệ cùng lúc: khi tâm nhóm tới bệ và nằm trên bệ (lề nửa bán kính nhóm), mọi đơn vị cùng cất cánh, bay chung một cung cầu vồng theo z của nhóm (không có đơn vị nào tự rơi/lộn) và cùng chạm đất một lúc. Tâm nhóm trượt bệ thì không ai nhảy, đơn vị nào vào khe sẽ rơi. Không làm mượt riêng từng đơn vị.
+- **Cỡ đơn vị:** thu nhỏ theo số lượng đến sàn `unitSize.floor` của level (Level 1: 0,5, đúng cỡ lúc 39 con trong video) rồi giữ nguyên, không nhỏ dần nữa. Level 2 sàn 0,2 và chỉ nhỏ thêm khi quá `hold` 900 con để khối không tràn đường (`Crowd.unitSize`, dữ liệu trong `level_m0N.json`).
+- **Khối lớn lấp kín làn:** khối nở ngang tới sát hai mép đường (chừa `crowd.minSteer` 0,4 m để vẫn lái trái/phải chọn cổng được), đơn vị thừa mới dàn dài ra theo chiều sâu (z). Tâm nhóm bị kẹp theo bề rộng thật của khối (`Crowd.packHalfWidth`, `GameController.clampX`) nên không đơn vị nào lan ra ngoài mép đường.
+- **Dạt sát tường:** khi tâm nhóm bị đẩy sát mép đường, đơn vị lẽ ra ra ngoài mép được ép vào tường và trượt về phía trước (`wallSpread`), đội hình dàn thành hình nêm lên trên thay vì giữ hình tròn (`Crowd.update(dt, groupX)`).
+- **Độ nhạy kéo:** hai nút tròn ở hai góc trên màn hình: "−" (trái) giảm, "+" (phải) tăng độ nhạy của tay/chuột (hệ số 0,5 → 3, mỗi lần bấm đổi 0,1, các bước trong `GameConfig.input.sensitivityLevels`, mặc định ×1). Nhãn ở giữa hiện hệ số hiện tại; lựa chọn được nhớ (localStorage). Hệ số 1 = kéo hết bề ngang màn hình đi hết bề rộng đường. Nút không làm game bắt đầu chạy và không điều khiển đội (`Hud.buildSensitivity`, `PointerInput.stepSensitivity`). Biểu tượng bánh răng dời xuống dưới nút "−".
+- **Điều khiển kéo thả tương đối:** nhấn giữ ở đâu mà không kéo thì nhóm đứng yên; chỉ khi kéo nhóm mới di chuyển theo độ dịch (`PointerInput`, `sync`, `reset`).
+- **Màu đường:** sáng lóa (`roadStripe #f2f9ff`, `fog #f4faff`, `pillar #a8cdff`).
+- **Hình dạng khối khi spawn:** lưới lục giác (`crowd.rowDz 0.9`, `depthStretch 1.0`, `packing 0.85`) đo theo video: 39 đơn vị ≈ 6 x 4.4 bề ngang đơn vị, các hàng chồng ~30% theo chiều sâu.
+- Các trace (`trace_seed1.txt`, `trace_m02_seed1.txt`) đã sinh lại vì những thay đổi này ảnh hưởng vị trí đơn vị.
+
+## Level 2 (M02, tối đa 2000 đơn vị)
+
+- Dữ liệu `public/assets/FoodRun/Data/level_m02.json` (INF, tự thiết kế vì không có dữ liệu gốc): chuỗi cổng nhân (`×3`, `×4`, `×5`, `×2`) đưa nhóm chạm trần **2000** ở hai đoạn (z≈112 và z≈178); boss 800 (đánh 40/nhịp); tấm chắn 100/350/900.
+- Chơi xong Level 1 (màn Win) bấm **NEXT LEVEL** để sang Level 2; sau Level 2 bấm lại thì quay về Level 1. Thua thì TRY AGAIN chơi lại đúng level đang chơi.
+- 2000 đơn vị vẽ bằng một `InstancedMesh` (sắp xếp từ xa đến gần mỗi khung hình), mô phỏng mất ~0,1 ms mỗi bước. Trần số lượng là `maxCount` trong file level; kích thước đơn vị thu nhỏ tới `unitSizeMin` để vừa bề ngang đường.
+- `npm run test:sim2` tạo `tools/trace_m02_seed1.txt` (tự động chơi thắng, đạt 2000).
+
 ## Luồng chơi đã dựng (M01)
 
 Idle (gợi ý "DRAG TO MOVE", bánh răng) → chạy tự động, kéo ngang → 5 hàng cổng `+N`/`×N` (mỗi hàng ăn một làn)
