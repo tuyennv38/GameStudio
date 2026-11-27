@@ -1,0 +1,20 @@
+# {{SLUG}}: generated / heavy things that can be rebuilt
+/00_input/**/*.mp4
+/00_input/**/*.mov
+/00_input/**/*.mkv
+/00_input/**/*.webm
+/00_input/**/*.xapk
+/00_input/**/*.apk
+/01_design/raw_media/
+/02_assets/raw/
+/logs/
+node_modules/
+dist/
+Library/
+Temp/
+Obj/
+Logs/
+UserSettings/
+Screenshots/
+*.csproj
+*.sln

@@ -2,6 +2,19 @@
 
 File này là **nguồn quy tắc duy nhất** cho Claude Code và Cursor. Các file khác chỉ mô tả cách làm từng vai, không lặp lại quy tắc ở đây.
 
+## 0. Hai quy trình (chọn đúng theo yêu cầu)
+
+| Quy trình | Khi nào | Lối vào |
+|---|---|---|
+| **Video → three.js → (nghiệm thu) → Unity** | có video gameplay (XAPK tuỳ chọn); muốn demo three.js để duyệt rồi export Unity giống hệt | `/game_video_to_unity` (điều phối `game-design-video-analysis` → `asset-warehouse`/`carve_png` → `threejs_unity_ready` → người dùng nghiệm thu → `unity_port_from_threejs`). Thư mục chuẩn: `.agents/skills/game_video_to_unity/references/LAYOUT.md` |
+| Unity-trước (rip game Unity) | XAPK là game Unity rip được, muốn dựng thẳng trên Unity bằng Binding | `/game_studio_orchestrator` (các mục 1–7 bên dưới) |
+
+Quy trình mới là orchestrator chạy ở phiên chính, giao subagent `game-designer-analyst` (bước 1), `threejs-prototype-developer` (bước 3 và sửa ở bước 4), `unity-port-engineer` (bước 5); chi tiết ở `.agents/skills/game_video_to_unity/references/DELEGATION.md`.
+
+**Vị trí tài nguyên:** mọi skill, subagent và quy tắc nằm trong `.agents/` (đơn vị mang đi, xem `.agents/README.md`); `.claude/skills` và `.claude/agents` là bản sinh ra bởi `.agents/install.ps1` (chạy lại sau khi sửa trong `.agents`; `-Check` để kiểm tra).
+
+Các mục 1–7 bên dưới mô tả quy trình Unity-trước; quy trình mới dùng cùng nguyên tắc (dữ liệu gốc là nguồn sự thật, script thay LLM cho việc xác định được, dừng ở cổng và chờ người dùng, nghiệm thu chỉ do con người).
+
 ## 1. Nguyên tắc cốt lõi
 
 1. **Dữ liệu gốc là nguồn sự thật, video dùng để kiểm chứng.** Vị trí, scale, camera, tham số (speed, duration, force...) lấy từ Scene/Prefab/MonoBehaviour trong kho. Video bổ sung phần dữ liệu không thể hiện: thứ tự sự kiện, timing, game feel, Win/Lose.
@@ -18,7 +31,7 @@ File này là **nguồn quy tắc duy nhất** cho Claude Code và Cursor. Các 
 
 | Vai | Thực thi | Hồ sơ |
 |---|---|---|
-| Orchestrator | Phiên chính, tự chạy script Nhánh B | `.claude/skills/game_studio_orchestrator/SKILL.md` |
+| Orchestrator | Phiên chính, tự chạy script Nhánh B | `.agents/skills/game_studio_orchestrator/SKILL.md` |
 | `game-designer-analyst` | Subagent: Bước 2. Phân tích video, thuần thiết kế, không đụng kho asset | `.agents/skills/game-design-video-analysis/SKILL.md` |
 | `technical-designer` | Subagent: Bước 3 Binding. Đối chiếu spec với kho, không code | `.agents/skills/level-binding/SKILL.md` |
 | `unity-gameplay-developer` | Subagent: Bước 4. Dựng Level 1 qua Unity MCP | `.agents/skills/unity-gameplay-dev/SKILL.md` |
@@ -75,7 +88,7 @@ GAME_PROFILE.json  LEVEL_CANDIDATES.txt  pipeline_state.json  logs/
 ## 5. Ngân sách token (bắt buộc)
 
 - **Ảnh:** chỉ xem storyboard, burst, grid hoặc compare sheet do script tạo. Không xem frame lẻ.
-  - Designer: tối đa 4 storyboard + 8 ảnh M01.
+  - Designer: tối đa 4 storyboard + 8 ảnh M01, cộng **Feel pass (spawn + va chạm quay chậm ở tốc độ gốc) tối đa 12 sheet**.
   - Technical Designer: tối đa 3 ảnh.
   - Developer: tối đa 3 ảnh mỗi vòng sửa.
   - QA Tester: tối đa 15 ảnh tự chụp qua Unity MCP mỗi vòng khi chơi thử.

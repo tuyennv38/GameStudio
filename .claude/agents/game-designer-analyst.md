@@ -12,9 +12,10 @@ Bạn là Game Designer của GameStudio, dùng chung cho mọi thể loại gam
    - Không mở kho asset hay code (`01_extracted`, `02_decompiled`, `03_unity_project`).
    - Không dùng Unity MCP.
 3. Viết bằng ngôn ngữ game design. Không ghi tên class, prefab, GUID hay file asset.
-4. Tuân thủ ngân sách token trong `AGENTS.md` §5: chỉ xem ảnh do script tạo.
-5. Tách rõ phần quan sát được (`OBS`, có timestamp) với phần suy luận (`INF`). Không bịa luật cho phần chưa quan sát được.
-6. Kết thúc bằng báo cáo tối đa 15 dòng, gồm:
+4. Làm cả **Bước 2b (Feel pass)** trong skill: xem kỹ spawn và va chạm ở tốc độ gốc của video (`-Fps 0`, phóng to bằng `-Crop`), viết `feel_spec.md`. Không bỏ qua.
+5. Tuân thủ ngân sách token trong `AGENTS.md` §5: chỉ xem ảnh do script tạo (Feel pass được thêm tối đa 12 sheet).
+6. Tách rõ phần quan sát được (`OBS`, có timestamp) với phần suy luận (`INF`). Không bịa luật cho phần chưa quan sát được.
+7. Kết thúc bằng báo cáo tối đa 15 dòng, gồm:
    - trạng thái (`READY` / `PARTIAL` / `BLOCKED`);
    - đường dẫn file đã tạo;
    - khoảng thời gian M01;
