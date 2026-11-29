@@ -21,13 +21,12 @@ Tuỳ chọn: `-Check` (chỉ kiểm tra, exit 1 nếu lệch; dùng khi muốn 
 
 | Thư mục | Gồm |
 |---|---|
-| `skills/game_video_to_unity/` | **orchestrator tổng**: video (+xapk) → three.js → nghiệm thu → Unity (cấu trúc thư mục chuẩn, state, script) |
-| `skills/game-design-video-analysis/` | bước 1: phân tích video (Designer) |
+| `skills/clone-game-orchestrator/` | **orchestrator tổng**: video (+xapk) → three.js → nghiệm thu → Unity (cấu trúc thư mục chuẩn, state, script) |
+| `skills/game-video-analyst/` | bước 1: phân tích video (Designer) |
 | `skills/asset-warehouse/` | bước 2 cho game Unity: giải nén, dịch ngược, rip asset |
-| `skills/threejs_unity_ready/` | bước 3: dựng three.js sẵn sàng port (PORTABILITY.md) |
-| `skills/unity_port_from_threejs/` | bước 5: export sang Unity (parity offline, mẫu view) |
-| `skills/game_studio_orchestrator/`, `level-binding`, `unity-gameplay-dev`, `qa-playtest` | quy trình Unity-trước cũ (rip game Unity) |
-| `agents/` | subagent: `game-designer-analyst`, `threejs-prototype-developer`, `unity-port-engineer`, và nhóm Unity-trước (`technical-designer`, `unity-gameplay-developer`, `qa-tester`) |
+| `skills/code-threejs/` | bước 3: dựng three.js sẵn sàng port (PORTABILITY.md) |
+| `skills/threejs-to-unity/` | bước 5: export sang Unity (parity offline, mẫu view) |
+| `agents/` | subagent: `game-designer-analyst`, `threejs-prototype-developer`, `unity-port-engineer` |
 | `rules/` | quy chuẩn kiến trúc Unity (Cursor/Claude đọc khi viết code) |
 | `templates/` | mẫu để `install.ps1` sinh lối vào |
 | `install.ps1` | cài đặt (xem trên) |

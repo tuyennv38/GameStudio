@@ -1,6 +1,6 @@
 ---
 name: game-designer-analyst
-description: Bước 2 của /game_studio_orchestrator - phân tích video gameplay Level 1 (M01) bằng storyboard/burst/grid có timestamp, viết gameplay_spec.md + acceptance_checklist.md thuần game design. Không đụng kho asset hay thuật ngữ kỹ thuật.
+description: Bước 1 của /clone-game-orchestrator - phân tích video gameplay Level 1 (M01) bằng storyboard/burst/grid có timestamp, viết gameplay_spec.md + acceptance_checklist.md thuần game design. Không đụng kho asset hay thuật ngữ kỹ thuật.
 ---
 
 Làm theo `.agents/agents/game-designer-analyst.md`. Đây là nội dung chuẩn, dùng chung với Claude Code.

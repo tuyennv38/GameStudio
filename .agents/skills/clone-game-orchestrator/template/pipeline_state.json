@@ -1,0 +1,51 @@
+{
+  "layout": "v1",
+  "game_slug": "{{SLUG}}",
+  "game_name": "{{NAME}}",
+  "created_at": "{{DATE}}",
+  "updated_at": "{{DATE}}",
+  "inputs": {
+    "video": "{{VIDEO}}",
+    "xapk": "{{XAPK}}",
+    "unity_version": "",
+    "unity_project": ""
+  },
+  "current_step": "STEP_1_VIDEO_ANALYSIS",
+  "steps": {
+    "step_1_video_analysis": {
+      "status": "PENDING",
+      "outputs": { "overview": "", "gameplay_spec": "", "acceptance_checklist": "" },
+      "notes": ""
+    },
+    "step_2_assets": {
+      "status": "PENDING",
+      "mode": "",
+      "gameplay_assets": "02_assets/gameplay",
+      "manifest": "02_assets/gameplay/MANIFEST.tsv",
+      "coverage": "",
+      "notes": "mode: none (no xapk) | unity (Unity game, asset-warehouse) | native (other engine, carve_png)"
+    },
+    "step_3_threejs": {
+      "status": "PENDING",
+      "project": "03_threejs",
+      "traces": [],
+      "last_commit": "",
+      "notes": ""
+    },
+    "step_4_review": {
+      "status": "PENDING",
+      "gate": "NOT_STARTED",
+      "rounds": 0,
+      "open_bugs": 0,
+      "notes": "gate: WAITING_HUMAN_REVIEW | HUMAN_ACCEPTED (only the user sets HUMAN_ACCEPTED)"
+    },
+    "step_5_unity": {
+      "status": "PENDING",
+      "project": "05_unity",
+      "unity_version": "",
+      "last_ported_threejs_commit": "",
+      "parity": { "logic": "", "assets": "", "effects": "" },
+      "notes": "starts only after step_4_review.gate == HUMAN_ACCEPTED and the user calls threejs-to-unity"
+    }
+  }
+}

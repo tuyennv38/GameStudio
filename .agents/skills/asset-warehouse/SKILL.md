@@ -1,9 +1,13 @@
 ---
 name: asset-warehouse
 description: Nhánh B bằng một lệnh script - giải nén .xapk/.apk, dịch ngược IL2CPP, rip asset bằng AssetRipper, lập ASSET_INDEX.txt, GAME_PROFILE.json, LEVEL_CANDIDATES.txt; kèm summarize_level.ps1 để tóm tắt Scene/Prefab mà không đọc YAML. Orchestrator tự chạy, không cần subagent.
+argument-hint: "XAPK=<đường dẫn .xapk/.apk> [W=<thư mục game>] [NAME=<TênGame>]"
 ---
 
 # Asset Warehouse (Nhánh B)
+
+**Bước 0 (bắt buộc): kiểm tra công cụ.** Chạy `powershell -NoProfile -ExecutionPolicy Bypass -File .agents/skills/clone-game-orchestrator/scripts/check_env.ps1 -Skill assets`. Thiếu thì báo người dùng, hoặc thêm `-Install` để tự cài (winget/tải tool; **không bao giờ tự cài Unity Editor**). Exit 1 = còn thiếu: không chạy tiếp cho tới khi đủ.
+
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File ".agents/skills/asset-warehouse/scripts/build_warehouse.ps1" -XapkPath "<file.xapk|apk>" [-GameSlug <slug>] [-ProjectName <Pascal>] [-SkipEnvCheck] [-Force]
