@@ -1,0 +1,24 @@
+{
+  "_comment": "Chỉ ghi tên KHÁC quy tắc ánh xạ chuẩn (unity_port_from_threejs/references/MAPPING.md). Kiểm bằng check_mapping.mjs.",
+  "classes": {
+    "EventBus": "GameEvents",
+    "Assets": "GameAssets",
+    "Stage": "StageCam"
+  },
+  "methods": {},
+  "ignoreMethods": [
+    "EventBus.*"
+  ],
+  "events": {},
+  "config": {},
+  "ignoreConfig": [
+    "sprites.*",
+    "models.*",
+    "colors.*",
+    "juice.*",
+    "camera.*"
+  ],
+  "ignoreClasses": [
+    "DevBar"
+  ]
+}

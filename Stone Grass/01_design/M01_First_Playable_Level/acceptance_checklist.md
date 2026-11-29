@@ -1,0 +1,12 @@
+# M01 Checklist (đối chiếu video + screens/)
+- [ ] Bố cục khớp 01_layout_grid.jpg và 06_sell_layout_grid.jpg (sai lệch < ~3%) ở 3 tỉ lệ; HUD E01–E08 bám mép, không bị che
+- [ ] Input: kéo bất kỳ đâu hiện joystick nổi tại điểm chạm, xe chạy theo hướng; tutorial (E21) tắt sau khi kéo
+- [ ] Idle (0/360) / cắt / đầy / bán đúng theo spec §3
+- [ ] FX-01 cưa cắt cỏ: cỏ thành sọc, bụi quanh cưa
+- [ ] FX-02 khối bay lên tháp, gauge +1 mỗi ~150 ms
+- [ ] FX-03 tháp đỏ nhấp khi đầy 360, chevron chỉ SELL
+- [ ] FX-04 bán: nhà máy lộ, khối bay vào phễu, +$ nổi, xu tăng
+- [ ] FX-05 camera trượt lộ nhà máy
+- [ ] FEEL-01..04 (feel_spec.md): có/không có, thời gian ±1 khung gốc (41.5 ms), mục "KHÔNG xảy ra"
+- [ ] Win/Lose: NOT_OBSERVED
+- [ ] Âm thanh/cảm giác (người dùng tự nghe)
