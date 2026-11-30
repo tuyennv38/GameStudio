@@ -1,6 +1,6 @@
 # Ai làm gì: phiên chính hay subagent
 
-`clone-game-orchestrator` là **orchestrator chạy ở phiên chính**. Nó giữ trạng thái, nói chuyện với người dùng và kiểm kết quả; việc nặng/đọc nhiều ảnh/làm độc lập giao cho subagent (định nghĩa ở `.agents/agents/`, được `.agents/install.ps1` đưa vào `.claude/agents/`).
+`clone-game-orchestrator` là **orchestrator chạy ở phiên chính**. Nó giữ trạng thái, nói chuyện với người dùng và kiểm kết quả; việc nặng/đọc nhiều ảnh/làm độc lập giao cho subagent (định nghĩa ở `.agents/agents/`, được `.agents/install.ps1` đưa vào `.claude/agents/`, `.cursor/agents/`, `.codex/agents/`). Trên Cursor/Codex, giao việc bằng subagent cùng tên (hoặc agent chung với prompt "Đọc `.agents/agents/<tên>.md` và làm theo").
 
 | Bước | Chạy ở | Subagent (`subagent_type`) | Vì sao |
 |---|---|---|---|

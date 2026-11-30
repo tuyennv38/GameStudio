@@ -1,0 +1,9 @@
+---
+description: {{DESCRIPTION}}
+globs: "**/*.cs"
+alwaysApply: false
+---
+
+Làm theo `.agents/rules/{{FILE}}`. Đây là nội dung chuẩn, dùng chung với Claude Code và Codex.
+
+<!-- {{MARKER}} -->

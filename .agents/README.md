@@ -6,16 +6,20 @@ Toàn bộ skill, subagent, quy tắc và công cụ của GameStudio nằm ở 
 powershell -NoProfile -ExecutionPolicy Bypass -File .agents/install.ps1
 ```
 
-Lệnh này sinh phần Claude Code cần (các file đó là bản sinh ra, không sửa tay):
+Lệnh này sinh phần Claude Code, Cursor và Codex cần (các file đó là bản sinh ra, không sửa tay):
 
 | Sinh ra | Từ đâu | Tác dụng |
 |---|---|---|
-| `.claude/skills/<tên>/SKILL.md` | skill nào có `argument-hint` trong `.agents/skills/<tên>/SKILL.md` | gõ `/<tên>` gọi được skill |
-| `.claude/agents/*.md` | `.agents/agents/*.md` | subagent dùng được qua Agent tool |
+| `.claude/skills/<tên>/SKILL.md` | skill nào có `argument-hint` trong `.agents/skills/<tên>/SKILL.md` | Claude Code: gõ `/<tên>` gọi được skill |
+| `.claude/agents/*.md` | `.agents/agents/*.md` | Claude Code: subagent dùng được qua Agent tool |
 | `CLAUDE.md` (nếu chưa có) | — | nội dung `@AGENTS.md` |
-| `.cursor/agents/*.md` (thêm `-Cursor`) | `.agents/agents/*.md` | con trỏ cho Cursor |
+| `.cursor/agents/*.md` | `.agents/agents/*.md` | Cursor: subagent (con trỏ về `.agents`) |
+| `.cursor/rules/*.mdc` | `.agents/rules/*.md` | Cursor: rule tự áp dụng khi sửa `**/*.cs` |
+| `.codex/agents/*.toml` | `.agents/agents/*.md` | Codex: subagent (con trỏ về `.agents`) |
 
-Tuỳ chọn: `-Check` (chỉ kiểm tra, exit 1 nếu lệch; dùng khi muốn chắc `.claude` khớp `.agents`), `-Prune` (xoá lối vào sinh ra mà skill nguồn không còn), `-Root <thư mục>`. Chạy lại bao nhiêu lần cũng được. Sau khi cài, **khởi động lại phiên Claude Code** để nhận subagent mới.
+**Skill không cần sinh thêm cho Cursor/Codex**: cả hai đọc thẳng `.agents/skills/`. Cursor gọi bằng `/<tên>`, Codex gọi bằng `$<tên>` (hoặc `/skills`). Cả hai cũng tự đọc `AGENTS.md`.
+
+Tuỳ chọn: `-Check` (chỉ kiểm tra, exit 1 nếu lệch; dùng khi muốn chắc `.claude`, `.cursor`, `.codex` khớp `.agents`), `-Prune` (xoá lối vào `.claude/skills` sinh ra mà skill nguồn không còn), `-Root <thư mục>`. `-Cursor` giữ để tương thích, không còn tác dụng. Chạy lại bao nhiêu lần cũng được. Sau khi cài, **khởi động lại phiên** Claude Code/Cursor/Codex để nhận subagent mới.
 
 ## Nội dung
 

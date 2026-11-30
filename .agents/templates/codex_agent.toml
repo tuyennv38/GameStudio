@@ -1,0 +1,8 @@
+name = "{{NAME}}"
+description = "{{DESCRIPTION}}"
+# {{MARKER}}: do not edit
+developer_instructions = '''
+Đọc `.agents/agents/{{FILE}}` và làm đúng nội dung trong đó (bỏ qua phần frontmatter ở đầu file; `tools:` chỉ áp dụng cho Claude Code). Đây là nội dung chuẩn, dùng chung với Claude Code và Cursor.
+Quy tắc chung nằm ở `AGENTS.md`; skill nằm ở `.agents/skills/`.
+Công cụ riêng của Claude Code (ví dụ `preview_start`) thì dùng công cụ tương đương của Codex (shell chạy `npm run dev`, trình duyệt nếu có).
+'''

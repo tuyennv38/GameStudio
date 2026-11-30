@@ -38,7 +38,7 @@ Quy trình Unity-trước cũ đã bỏ. Chỉ dùng chung `asset-warehouse` và
 ## Orchestrator và subagent
 
 Skill này là **orchestrator chạy ở phiên chính**: giữ `pipeline_state.json`, nói chuyện với người dùng, kiểm kết quả. Việc dài/độc lập giao cho subagent trong `.agents/agents/`: bước 1 `game-designer-analyst`, bước 3 và các vòng sửa ở bước 4 `threejs-prototype-developer`, bước 5 `unity-port-engineer`. Bảng "ai làm gì", quy tắc và mẫu prompt: `references/DELEGATION.md`. Phiên chính **kiểm lại** kết quả bằng lệnh (không tin báo cáo suông).
-Cài đặt trên máy/repo mới: chạy `.agents/install.ps1` (sinh lối vào `/` và chép subagent sang `.claude/`).
+Cài đặt trên máy/repo mới: chạy `.agents/install.ps1` (sinh lối vào `/` và chép subagent sang `.claude/`, con trỏ subagent sang `.cursor/` và `.codex/`; Cursor/Codex tự đọc `.agents/skills`, gọi bằng `/clone-game-orchestrator` hoặc `$clone-game-orchestrator`).
 
 ## Đầu vào và điều phối
 

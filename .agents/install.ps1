@@ -7,12 +7,15 @@
                                       (frontmatter chep nguyen van; than file chi tro ve .agents). Co danh dau "generated".
     - .claude/agents/*.md            : chep tu .agents/agents/*.md (subagent).
     - CLAUDE.md                      : tao neu chua co, noi dung `@AGENTS.md`.
-    - (-Cursor) .cursor/agents/*.md  : con tro tro ve .agents/agents/*.md.
+    - .cursor/agents/*.md            : con tro tro ve .agents/agents/*.md (Cursor).
+    - .cursor/rules/*.mdc            : con tro tro ve .agents/rules/*.md (Cursor, ap dung cho **/*.cs).
+    - .codex/agents/*.toml           : subagent cua Codex, con tro tro ve .agents/agents/*.md.
+    Skill khong can sinh them: Cursor va Codex deu doc thang .agents/skills/ (Cursor goi /<ten>, Codex goi $<ten>).
   Chay lai bao nhieu lan cung duoc (chi ghi file khac noi dung). Khong dong vao file khong phai do script sinh ra
   (file loi vao cu khong co dau "generated" van duoc thay vi no cung chi la ban sinh ra, tru khi no khac xa ban mau: xem -Check).
 .PARAMETER Root   thu muc goc repo (mac dinh: cha cua .agents)
 .PARAMETER Check  chi kiem tra, khong ghi: liet ke file lech/thieu, exit 1 neu co
-.PARAMETER Cursor sinh them .cursor/agents
+.PARAMETER Cursor (giu de tuong thich; Cursor va Codex luon duoc sinh)
 .PARAMETER Prune  xoa file loi vao do script sinh ra (co dau "generated") ma skill nguon khong con (hoac khong con argument-hint)
 #>
 [CmdletBinding()]
@@ -81,12 +84,23 @@ $agentDir = Join-Path $agents 'agents'
 if (Test-Path -LiteralPath $agentDir) {
     foreach ($a in Get-ChildItem -LiteralPath $agentDir -Filter *.md -File) {
         Sync-File (Join-Path $Root ".claude\agents\$($a.Name)") ([IO.File]::ReadAllText($a.FullName))
-        if ($Cursor) {
-            $fm = Front-Matter $a.FullName
-            $desc = (($fm | Where-Object { $_ -match '^description:' } | Select-Object -First 1) -replace '^description:\s*', '')
-            $cur = (Read-Template 'cursor_agent.md').Replace('{{NAME}}', $a.BaseName).Replace('{{DESCRIPTION}}', $desc).Replace('{{FILE}}', $a.Name).Replace('{{MARKER}}', $marker)
-            Sync-File (Join-Path $Root ".cursor\agents\$($a.Name)") $cur
-        }
+        $fm = Front-Matter $a.FullName
+        $desc = (($fm | Where-Object { $_ -match '^description:' } | Select-Object -First 1) -replace '^description:\s*', '')
+        $cur = (Read-Template 'cursor_agent.md').Replace('{{NAME}}', $a.BaseName).Replace('{{DESCRIPTION}}', $desc).Replace('{{FILE}}', $a.Name).Replace('{{MARKER}}', $marker)
+        Sync-File (Join-Path $Root ".cursor\agents\$($a.Name)") $cur
+        $descToml = $desc.Replace('\', '\\').Replace('"', '\"')
+        $cdx = (Read-Template 'codex_agent.toml').Replace('{{NAME}}', $a.BaseName).Replace('{{DESCRIPTION}}', $descToml).Replace('{{FILE}}', $a.Name).Replace('{{MARKER}}', $marker)
+        Sync-File (Join-Path $Root ".codex\agents\$($a.BaseName).toml") $cdx
+    }
+}
+
+# ---- rules (Cursor) ----
+$ruleDir = Join-Path $agents 'rules'
+if (Test-Path -LiteralPath $ruleDir) {
+    foreach ($r in Get-ChildItem -LiteralPath $ruleDir -Filter *.md -File) {
+        $rd = 'Quy chuan kien truc Unity: Model/Presenter thuan C#, khong leak event, 0 GC trong duong nong. Ap dung khi viet hoac sua code C#.'
+        $rule = (Read-Template 'cursor_rule.mdc').Replace('{{DESCRIPTION}}', $rd).Replace('{{FILE}}', $r.Name).Replace('{{MARKER}}', $marker)
+        Sync-File (Join-Path $Root ".cursor\rules\$($r.BaseName).mdc") $rule
     }
 }
 

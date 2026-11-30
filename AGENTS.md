@@ -1,6 +1,6 @@
 # GameStudio — Video (+ XAPK) → three.js → (nghiệm thu) → Unity
 
-File này là **nguồn quy tắc duy nhất** cho Claude Code và Cursor. Các file khác chỉ mô tả cách làm từng vai, không lặp lại quy tắc ở đây.
+File này là **nguồn quy tắc duy nhất** cho Claude Code, Cursor và Codex. Các file khác chỉ mô tả cách làm từng vai, không lặp lại quy tắc ở đây.
 
 ## 0. Quy trình
 
@@ -8,7 +8,7 @@ Lối vào duy nhất: `/clone-game-orchestrator` (điều phối `game-video-an
 
 Orchestrator chạy ở phiên chính, giao subagent `game-designer-analyst` (bước 1), `threejs-prototype-developer` (bước 3 và sửa ở bước 4), `unity-port-engineer` (bước 5); chi tiết ở `.agents/skills/clone-game-orchestrator/references/DELEGATION.md`.
 
-**Vị trí tài nguyên:** mọi skill, subagent và quy tắc nằm trong `.agents/` (đơn vị mang đi, xem `.agents/README.md`); `.claude/skills` và `.claude/agents` là bản sinh ra bởi `.agents/install.ps1` (chạy lại sau khi sửa trong `.agents`; `-Check` để kiểm tra, `-Prune` xoá lối vào thừa).
+**Vị trí tài nguyên:** mọi skill, subagent và quy tắc nằm trong `.agents/` (đơn vị mang đi, xem `.agents/README.md`); `.claude/skills`, `.claude/agents`, `.cursor/agents`, `.cursor/rules` và `.codex/agents` là bản sinh ra bởi `.agents/install.ps1` (Cursor và Codex tự đọc `.agents/skills` và `AGENTS.md`) (chạy lại sau khi sửa trong `.agents`; `-Check` để kiểm tra, `-Prune` xoá lối vào thừa).
 
 ## 1. Nguyên tắc cốt lõi
 
