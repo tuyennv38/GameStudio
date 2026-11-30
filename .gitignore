@@ -4,8 +4,12 @@
 # Đầu ra pipeline cho từng game
 /workspace_output/
 
-# Dữ liệu game mẫu (XAPK, video, project Unity)
+# Thư mục từng game (video, XAPK, spec, three.js, project Unity): không commit.
+# Game mới thì thêm một dòng ở đây.
 /FloatyCats/
+/Stone Grass/
+/Food Run/
+/Food Run 2/
 
 # Tài liệu và skill cũ, chưa rà soát
 /_archive/
@@ -15,6 +19,7 @@
 .claude/worktrees/
 
 # Hệ điều hành / editor
+.~lock.*
 Thumbs.db
 .DS_Store
 *.log
